@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
   import Cover from "./Cover.svelte";
+  import LyricsPanel from "./LyricsPanel.svelte";
   import { app, coverUrl, formatTime } from "$lib/state.svelte";
   import { player } from "$lib/player.svelte";
   import { spotify, pickImage, artistNames } from "$lib/spotify.svelte";
@@ -8,6 +9,11 @@
 
   const now = $derived(controls.now);
   const layout = $derived(app.settings.nowPlayingLayout);
+  const lyricsOn = $derived(app.settings.showLyrics);
+  function toggleLyrics() {
+    app.settings.showLyrics = !app.settings.showLyrics;
+    app.saveSettings();
+  }
   // Big cover: the art itself fills the screen (sharp, not blurred).
   let fullFailed = $state(false);
   const full = $derived(
@@ -39,7 +45,7 @@
   });
 </script>
 
-<div class="np {layout}" class:accent={style === "accent"}>
+<div class="np {layout}" class:accent={style === "accent"} class:lyrics-on={lyricsOn && now}>
   {#if full && !fullFailed}
     <img class="full" src={full} alt="" aria-hidden="true" onerror={() => (fullFailed = true)} />
     <div class="fade"></div>
@@ -52,13 +58,14 @@
     <div class="top">
       <button class="round" aria-label="Close Now Playing" onclick={() => (app.nowPlayingOpen = false)}><Icon name="chevronDown" size={20} /></button>
       <span class="kicker">Now Playing{now?.deviceName ? ` on ${now.deviceName}` : ""}</span>
-      <span style="width:44px"></span>
+      <button class="round" class:on={lyricsOn} aria-label="Lyrics" aria-pressed={lyricsOn} title={lyricsOn ? "Hide lyrics" : "Show lyrics"} onclick={toggleLyrics}><Icon name="lyrics" size={20} /></button>
     </div>
 
     {#if now}
       <div class="body">
+        <div class="left">
         {#if layout !== "cover" || !full || fullFailed}
-          <Cover path={now.coverPath} url={now.bigCoverUrl} size={layout === "side" ? 380 : 260} radius={16} />
+          <Cover path={now.coverPath} url={now.bigCoverUrl} size={lyricsOn ? 220 : layout === "side" ? 380 : 260} radius={16} />
         {/if}
         <div class="side">
           <div class="titles">
@@ -84,7 +91,7 @@
             <button class="ctl" class:on={now.repeat !== "off"} aria-label="Repeat: {now.repeat}" onclick={() => controls.cycleRepeat()}><Icon name={now.repeat === "one" ? "repeatOne" : "repeat"} size={22} /></button>
           </div>
 
-          {#if app.settings.showNextUp && layout === "side"}
+          {#if app.settings.showNextUp && layout === "side" && !lyricsOn}
           <div class="queue">
             <span class="kicker">Next up</span>
             {#each upNext as q (q.key)}
@@ -98,6 +105,8 @@
           </div>
           {/if}
         </div>
+        </div>
+        {#if lyricsOn}<div class="lyr"><LyricsPanel /></div>{/if}
       </div>
     {:else}
       <p class="empty">Nothing is playing. Pick a song from Home, Spotify or My Files.</p>
@@ -165,9 +174,48 @@
   .body {
     flex: 1;
     display: flex;
+    gap: 48px;
+    min-height: 0;
+  }
+  .left {
+    flex: 1;
+    min-width: 0;
+    display: flex;
     align-items: center;
     gap: 56px;
-    min-height: 0;
+  }
+  .round.on {
+    background: #fff;
+    color: #111;
+  }
+  /* Lyrics shown: the player sits in the left half, the lyrics fill the right. */
+  .lyrics-on .left {
+    flex-direction: column;
+    justify-content: center;
+    gap: 22px;
+  }
+  .lyrics-on .side {
+    flex: 0 0 auto;
+    width: min(460px, 100%);
+    gap: 14px;
+  }
+  .lyrics-on h1 {
+    font-size: 30px;
+  }
+  .lyrics-on .controls {
+    justify-content: center;
+  }
+  .lyr {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 0;
+  }
+  .cover .lyr {
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+  }
+  /* Lyrics over a bright picture are hard to read: darken it more. */
+  .cover.lyrics-on .fade {
+    background: linear-gradient(to right, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.7));
   }
   .side {
     flex: 1;
@@ -259,7 +307,7 @@
     color: rgba(255, 255, 255, 0.75);
   }
   /* Centred: the cover above, everything else in a column below it. */
-  .centered .body {
+  .centered .left {
     flex-direction: column;
     justify-content: center;
     gap: 26px;
@@ -304,8 +352,12 @@
     inset: 0;
     background: linear-gradient(to bottom, rgba(0, 0, 0, 0.35), transparent 25%, transparent 45%, rgba(0, 0, 0, 0.85));
   }
-  .cover .body {
+  .cover .left {
     align-items: flex-end;
+  }
+  .cover.lyrics-on .left {
+    align-items: center;
+    justify-content: flex-end;
   }
   .cover .side {
     max-width: 720px;

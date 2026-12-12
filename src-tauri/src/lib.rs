@@ -1,3 +1,5 @@
+mod covers_online;
+mod discord;
 mod library;
 mod resting;
 mod spotify;
@@ -170,6 +172,8 @@ pub fn run() {
         games: std::sync::Mutex::new(Vec::new()),
     });
 
+    let discord_state = Arc::new(discord::DiscordState::default());
+
     tauri::Builder::default()
         // Opening Petal a second time just brings the first one forward.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
@@ -203,6 +207,7 @@ pub fn run() {
             }
         })
         .manage(resting_state.clone())
+        .manage(discord_state.clone())
         .setup(move |app| {
             // The window starts hidden (see tauri.conf.json) and is shown here,
             // unless Petal is reopening in the tray after an update.
@@ -210,6 +215,8 @@ pub fn run() {
                 show_main(app.handle());
             }
             build_tray(app.handle())?;
+            covers_online::init(app.handle());
+            discord::start(discord_state.clone());
             resting::start(app.handle().clone(), resting_state.clone());
             Ok(())
         })
@@ -235,6 +242,10 @@ pub fn run() {
             storage::import_setup,
             library::scan_music_folder,
             library::allow_picture,
+            library::song_lyrics,
+            covers_online::find_missing_covers,
+            covers_online::clear_found_covers,
+            discord::set_discord_status,
             resting::set_auto_rest,
             resting::set_rest_games,
             resting::open_programs,

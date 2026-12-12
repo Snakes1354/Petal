@@ -9,7 +9,12 @@ A light, customizable music player for Windows. It plays your Spotify Premium mu
 - Browse by Songs, Artists and Albums, with search
 - **Liked Files** (♥) and **File Playlists** (+ in the sidebar)
 - **Home page** you can customize: show, hide and reorder sections
-- **Now Playing view** with a big Cover Art and the queue
+- **Now Playing view** with a big Cover Art and the queue, and **lyrics** that light up line by line (from a `.lrc` file next to the song, or lyrics saved inside it); click a line to jump there
+- **Queue page:** see what plays next, drag to reorder, remove songs or clear the rest
+- **Crossfade:** songs from My Files fade into each other (0 to 12 seconds, Settings → Playback)
+- **Find missing covers** (off until you turn it on): albums with no Cover Art get one from MusicBrainz and the Cover Art Archive. Only album and artist names are sent; your files aren't changed
+- **Discord status:** your Discord profile shows "Listening to" the song playing (Settings → Discord walks you through the one-time setup)
+- **Stats:** listening time per day and your top songs, artists and albums, kept only on your PC
 - **Mini-Player:** a small always-on-top bar (button at the top right)
 - **Make it yours (Settings):** themes (Midnight, Light, OLED Black, Neon, or your own colours), any accent colour, font, size, sharp or round corners, card size, compact mode, Glass mode (see-through frosted panels in a colour you pick, with a tick box to turn it on or off), background picture with blur and dimness; reorder or hide sidebar items, shrink it to icons, or put it on the right; player bar at the bottom or top; three Now Playing layouts (side by side, centred, big cover); pick the player bar buttons and song list columns; one or double click to play; Now Playing background; which page Petal opens on; greeting with your name; what the close button does. Save your whole setup to a file and load it on another PC.
 - **Light on your PC:** small cached copies of Cover Art, a fast first scan, an Effects switch to turn off blur and animations, and barely any work while music plays or Petal sits in the tray, even with a huge library
@@ -20,7 +25,7 @@ A light, customizable music player for Windows. It plays your Spotify Premium mu
 
 ## Coming next
 
-- "Find cover" for files with no Cover Art
+- Tell us what you'd like next
 
 ## Connecting Spotify
 

@@ -10,6 +10,9 @@
   import { updates } from "$lib/updates.svelte";
   import { cleanSettings, cleanGames } from "$lib/state.svelte";
   import { applyShortcuts, setCloseToTray, setStartWithWindows } from "$lib/system";
+  import { covers } from "$lib/covers.svelte";
+  import { validAppId } from "$lib/discord.svelte";
+  import { openUrl } from "@tauri-apps/plugin-opener";
   import {
     SHORTCUT_NAMES,
     THEMES,
@@ -69,7 +72,8 @@
     { id: "layout", name: "Layout" },
     { id: "playback", name: "Playback" },
     { id: "spotify", name: "Spotify" },
-    { id: "folder", name: "Music Folder" },
+    { id: "discord", name: "Discord" },
+    { id: "folder", name: "Music Folder and covers" },
     { id: "keys", name: "Shortcut keys" },
     { id: "startup", name: "Startup and gaming" },
     { id: "updates", name: "Updates" },
@@ -428,6 +432,14 @@
       <span>Show "Next up" in Now Playing</span>
       <input type="checkbox" class="toggle" aria-label="Show Next up in Now Playing" checked={app.settings.showNextUp} onchange={(e) => set("showNextUp", e.currentTarget.checked)} />
     </div>
+    <div class="row">
+      <span>Crossfade <small class="muted">{app.settings.crossfadeSecs === 0 ? "off: each song plays to the end before the next starts" : `the last ${app.settings.crossfadeSecs} seconds of a song fade into the next one`}. For My Files songs; for Spotify, turn on Crossfade in the Spotify app's settings</small></span>
+      <div class="choices">
+        <small class="muted">Off</small>
+        <input type="range" aria-label="Crossfade seconds" min="0" max="12" step="1" value={app.settings.crossfadeSecs} oninput={(e) => set("crossfadeSecs", +e.currentTarget.value)} />
+        <small class="muted crossfade-secs">{app.settings.crossfadeSecs}s</small>
+      </div>
+    </div>
   </section>
 
   <section class="glass-pane" id="settings-spotify">
@@ -456,8 +468,28 @@
     {#if spotify.error}<p class="error">{spotify.error}</p>{/if}
   </section>
 
+  <section class="glass-pane" id="settings-discord">
+    <h2>Discord</h2>
+    <div class="row">
+      <span>Show what I'm listening to on Discord <small class="muted">your Discord profile shows the song, artist and time left while music plays (not while paused). Needs the Discord app open on this PC</small></span>
+      <input type="checkbox" class="toggle" aria-label="Show what I'm listening to on Discord" checked={app.settings.discordStatus} onchange={(e) => set("discordStatus", e.currentTarget.checked)} />
+    </div>
+    {#if app.settings.discordStatus}
+      <ol class="steps">
+        <li>Open Discord's developer page and sign in with your Discord account. <button class="pill" onclick={() => openUrl("https://discord.com/developers/applications")}><Icon name="external" size={14} />Open developer page</button></li>
+        <li>Click <strong>New Application</strong>, name it <code>Petal</code> (Discord will say "Listening to Petal"), tick the box and click <strong>Create</strong>.</li>
+        <li>On the page that opens, copy the <strong>Application ID</strong> and paste it here:</li>
+      </ol>
+      <div class="row">
+        <span>Application ID <small class="muted">{!app.settings.discordAppId ? "a long number" : validAppId(app.settings.discordAppId) ? "ready: play a song and look at your Discord profile" : "that doesn't look right: it's a long number, like 1234567890123456789"}</small></span>
+        <input class="text" aria-label="Discord Application ID" placeholder="Paste the Application ID" spellcheck="false" inputmode="numeric" value={app.settings.discordAppId} oninput={(e) => set("discordAppId", e.currentTarget.value.replace(/\D/g, "").slice(0, 25))} />
+      </div>
+      <p class="muted note">Not showing? In Discord, open User Settings → Activity Privacy and turn on "Share your detected activities with others". The Application ID isn't a password; nothing goes through the internet from Petal for this.</p>
+    {/if}
+  </section>
+
   <section class="glass-pane" id="settings-folder">
-    <h2>Music Folder</h2>
+    <h2>Music Folder and covers</h2>
     <div class="row">
       <span class="ellipsis">{app.settings.musicFolder ?? "Not chosen"}</span>
       <div class="choices">
@@ -466,6 +498,31 @@
       </div>
     </div>
     <p class="muted note">Plays MP3, FLAC, M4A, WAV, OGG and Opus files, including those in folders inside it.</p>
+    <div class="row">
+      <span>Find missing covers online <small class="muted">albums with no cover picture get one from MusicBrainz, a free music database. This sends album and artist names (nothing else) to musicbrainz.org and coverartarchive.org. Your music files aren't changed</small></span>
+      <input type="checkbox" class="toggle" aria-label="Find missing covers online" checked={app.settings.findCoversOnline} onchange={(e) => { set("findCoversOnline", e.currentTarget.checked); if (e.currentTarget.checked) covers.findNow(); }} />
+    </div>
+    {#if app.settings.findCoversOnline || covers.progress}
+      <div class="row">
+        <span class="covers-status">
+          {#if !covers.progress}
+            New albums are looked up each time the folder is read.
+          {:else if !covers.progress.finished}
+            Looking for covers… {covers.progress.done} of {covers.progress.total} albums{covers.progress.found ? `, ${covers.progress.found} found` : ""}
+          {:else if covers.progress.offline}
+            Couldn't reach MusicBrainz (no internet?). {covers.progress.found ? `Found ${covers.progress.found} before stopping. ` : ""}It tries again next time.
+          {:else if covers.progress.total === 0}
+            Every album has a cover, or was looked up already.
+          {:else}
+            Done: found {covers.progress.found} of {covers.progress.total} missing covers.{covers.progress.found < covers.progress.total ? " The rest aren't in MusicBrainz, or their names didn't match; they're tried again in a month." : ""}
+          {/if}
+        </span>
+        <div class="choices">
+          <button class="pill" disabled={covers.running || !app.files.length} onclick={() => covers.findNow()}>Find missing covers now</button>
+          <button class="pill" disabled={covers.running} onclick={() => covers.removeFound()}>Remove found covers</button>
+        </div>
+      </div>
+    {/if}
   </section>
 
   <section class="glass-pane" id="settings-keys">
@@ -800,6 +857,19 @@
   }
   .text {
     outline: none;
+  }
+  .steps {
+    margin: 4px 0 8px;
+    padding-left: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    line-height: 1.5;
+  }
+  .steps .pill {
+    margin-top: 6px;
+    display: flex;
+    width: fit-content;
   }
   .value {
     width: 40px;

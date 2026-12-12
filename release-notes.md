@@ -1,5 +1,13 @@
 Petal now updates itself (this is the first version installed that way). From this version on, new versions download quietly and install when you're not using Petal (or when you quit it). You can turn this off in Settings → Updates.
 
+New in this version:
+- Queue page (button in the player bar): see what plays next, drag songs into a new order, move them with the arrows, remove them, or clear everything after the current song
+- Crossfade (Settings → Playback): songs from My Files fade into each other, from 1 to 12 seconds
+- Lyrics on Now Playing (button at the top right): lines light up as they're sung and you can click one to jump there. Reads a .lrc file with the same name next to the song, or lyrics saved inside the file
+- Find missing covers (Settings → Music Folder and covers): albums with no cover get one from MusicBrainz. Off until you turn it on
+- Discord status (Settings → Discord): your Discord profile shows what you're listening to
+- Stats page (in the sidebar): listening time per day, your top songs, artists and albums, for the last 7 days, 30 days or all time. Kept only on your PC
+
 Also in this version:
 - Move things around (Settings → Layout): sidebar on the left or right, player bar at the bottom or top, and three Now Playing layouts: side by side, centred, or big cover
 - Clicking a search result plays just that song (with Shuffle on, random songs from your library follow; with Repeat on, it plays again)

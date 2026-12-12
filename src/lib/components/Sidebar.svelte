@@ -21,6 +21,7 @@
     home: { label: "Home", icon: "home", view: { kind: "home" }, active: () => v.kind === "home" },
     spotify: { label: "Spotify", icon: "cloud", view: { kind: "spotify" }, active: () => ["spotify", "spPlaylist", "spAlbum", "spArtist"].includes(v.kind) },
     files: { label: "My Files", icon: "folder", view: { kind: "files", list: "songs" }, active: () => isFiles },
+    stats: { label: "Stats", icon: "stats", view: { kind: "stats" }, active: () => v.kind === "stats" },
   };
   // Order and visibility come from Settings → Layout.
   const items = $derived(app.settings.sidebarItems.filter((i) => i.visible));

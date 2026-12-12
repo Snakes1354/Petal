@@ -9,7 +9,7 @@ use std::time::UNIX_EPOCH;
 use lofty::config::ParseOptions;
 use lofty::file::{AudioFile, TaggedFileExt};
 use lofty::probe::Probe;
-use lofty::tag::Accessor;
+use lofty::tag::{Accessor, ItemKey};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 use walkdir::WalkDir;
@@ -220,9 +220,17 @@ fn folder_cover(audio: &Path) -> Option<Vec<u8>> {
     found.into_iter().find_map(|(_, p)| fs::read(p).ok())
 }
 
-/// Cover Art for a Local File: the picture inside the file first,
-/// then a Folder Cover. `None` means the frontend shows the Placeholder Tile.
+/// Cover Art for a Local File: the picture inside the file first, then a
+/// Folder Cover, then one found online (Find Missing Covers). `None` means
+/// the frontend shows the Placeholder Tile.
 pub fn cover_art(audio: &Path) -> Option<(Vec<u8>, &'static str)> {
+    let bytes = own_cover(audio).or_else(|| crate::covers_online::found_for(audio))?;
+    let mime = mime_for(&bytes);
+    Some((bytes, mime))
+}
+
+/// The picture inside the file, or else a Folder Cover.
+pub fn own_cover(audio: &Path) -> Option<Vec<u8>> {
     if !is_audio(audio) || !audio.is_file() {
         return None;
     }
@@ -233,9 +241,67 @@ pub fn cover_art(audio: &Path) -> Option<(Vec<u8>, &'static str)> {
         let tag = tagged.primary_tag().or_else(|| tagged.first_tag())?;
         tag.pictures().first().map(|p| p.data().to_vec())
     });
-    let bytes = embedded.or_else(|| folder_cover(audio))?;
-    let mime = mime_for(&bytes);
-    Some((bytes, mime))
+    embedded.or_else(|| folder_cover(audio))
+}
+
+/// The song's artist and album as Petal shows them, or `None` if either is unknown.
+pub fn artist_and_album(audio: &Path) -> Option<(String, String)> {
+    let f = read_file(audio);
+    (f.artist != "Unknown artist" && f.album != "Unknown album").then_some((f.artist, f.album))
+}
+
+/// After covers were found online: files remembered as having none are looked at again.
+pub fn forget_missing_covers() {
+    if let Ok(mut set) = NO_COVER.lock() {
+        set.clear();
+    }
+}
+
+/// A picture made into a JPEG at most `size` pixels wide and high; `None` if it isn't a picture.
+pub fn shrink_picture(bytes: &[u8], size: u32) -> Option<Vec<u8>> {
+    shrink(bytes, size)
+}
+
+/// Lyrics for a Local File: a ".lrc" (or ".txt") file with the same name
+/// next to the song first, then lyrics saved inside the file. Synced
+/// lyrics have "[mm:ss.xx]" times in front of lines; the frontend works
+/// that out. `None` means the song has no lyrics.
+pub fn find_lyrics(audio: &Path) -> Option<String> {
+    const MAX: u64 = 512 * 1024;
+    if !is_audio(audio) || !audio.is_file() {
+        return None;
+    }
+    for ext in ["lrc", "LRC", "txt"] {
+        let side = audio.with_extension(ext);
+        if side.metadata().map(|m| m.is_file() && m.len() < MAX).unwrap_or(false) {
+            if let Ok(bytes) = fs::read(&side) {
+                let text = String::from_utf8_lossy(&bytes).trim_start_matches('\u{feff}').to_string();
+                if !text.trim().is_empty() {
+                    return Some(text);
+                }
+            }
+        }
+    }
+    let tagged = Probe::open(audio)
+        .and_then(|p| p.options(ParseOptions::new().read_properties(false).read_cover_art(false)).read())
+        .ok()?;
+    tagged
+        .tags()
+        .iter()
+        .find_map(|t| {
+            // MP3 files keep them as "UnsyncLyrics"; FLAC, M4A and others as "Lyrics".
+            [ItemKey::Lyrics, ItemKey::UnsyncLyrics]
+                .into_iter()
+                .find_map(|k| t.get_string(k).filter(|s| !s.trim().is_empty()).map(|s| s.to_string()))
+        })
+}
+
+#[tauri::command]
+pub async fn song_lyrics(path: String) -> Option<String> {
+    tauri::async_runtime::spawn_blocking(move || find_lyrics(Path::new(&path)))
+        .await
+        .ok()
+        .flatten()
 }
 
 static NO_COVER: std::sync::LazyLock<std::sync::Mutex<std::collections::HashSet<String>>> =
@@ -293,14 +359,14 @@ fn shrink(bytes: &[u8], size: u32) -> Option<Vec<u8>> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use lofty::config::WriteOptions;
     use lofty::picture::{MimeType, Picture, PictureType};
     use lofty::tag::{Tag, TagExt, TagType};
 
     /// A one-second silent WAV file with no details.
-    fn silent_wav(path: &Path) {
+    pub(crate) fn silent_wav(path: &Path) {
         let rate: u32 = 8000;
         let samples = vec![0u8; rate as usize * 2];
         let mut wav = Vec::new();
@@ -375,6 +441,32 @@ mod tests {
         silent_wav(&plain);
         assert_eq!(read_file(&plain).title, "plain");
         assert!(cover_thumbnail(&cache, &plain, 96).is_none());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn finds_lyrics_beside_or_inside_the_song() {
+        let dir = std::env::temp_dir().join(format!("petal-lyrics-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+
+        // No lyrics anywhere.
+        let plain = dir.join("plain.wav");
+        silent_wav(&plain);
+        assert!(find_lyrics(&plain).is_none());
+
+        // Lyrics saved inside the file.
+        let inside = dir.join("inside.wav");
+        silent_wav(&inside);
+        let mut tag = Tag::new(TagType::Id3v2);
+        tag.insert_text(ItemKey::UnsyncLyrics, "Hello inside".into());
+        tag.save_to_path(&inside, WriteOptions::default()).unwrap();
+        assert_eq!(find_lyrics(&inside).as_deref(), Some("Hello inside"));
+
+        // A .lrc file next to the song wins.
+        fs::write(dir.join("inside.lrc"), "\u{feff}[00:01.00]Hello beside").unwrap();
+        assert_eq!(find_lyrics(&inside).as_deref(), Some("[00:01.00]Hello beside"));
 
         let _ = fs::remove_dir_all(&dir);
     }

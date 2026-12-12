@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { View } from "$lib/types";
   import Icon from "./Icon.svelte";
   import Cover from "./Cover.svelte";
   import DevicePicker from "./DevicePicker.svelte";
@@ -11,6 +12,16 @@
   const message = $derived(controls.source === "spotify" ? spotify.error : player.error);
   // Which buttons show, from Settings → Layout.
   const show = $derived(app.settings.playerButtons);
+
+  // The Queue button opens the Queue page, and closes it again back to where you were.
+  let beforeQueue: View = { kind: "home" };
+  function toggleQueue() {
+    if (app.view.kind === "queue") app.go(beforeQueue);
+    else {
+      beforeQueue = $state.snapshot(app.view) as View;
+      app.go({ kind: "queue" });
+    }
+  }
 </script>
 
 <footer class="glass-pane">
@@ -67,7 +78,8 @@
       <span class="tag" title={now.deviceName ? `Playing on ${now.deviceName}` : ""}>{now.source === "spotify" ? "Spotify" : "Local File"}</span>
     {/if}
     {#if show.devices && controls.source === "spotify" && spotify.connected}<DevicePicker />{/if}
-    {#if show.nowPlaying}<button class="icon-btn" aria-label="Open Now Playing" title="Now Playing" onclick={() => (app.nowPlayingOpen = !app.nowPlayingOpen)}><Icon name="queue" /></button>{/if}
+    {#if show.queue}<button class="icon-btn" class:on={app.view.kind === "queue"} aria-label="Queue" title="Queue" onclick={toggleQueue}><Icon name="queue" /></button>{/if}
+    {#if show.nowPlaying}<button class="icon-btn" aria-label="Open Now Playing" title="Now Playing" onclick={() => (app.nowPlayingOpen = !app.nowPlayingOpen)}><Icon name="disc" /></button>{/if}
     {#if show.volume}
     <button class="icon-btn" aria-label={now?.volume === 0 ? "Unmute" : "Mute"} onclick={() => controls.setVolume(now?.volume === 0 ? 0.8 : 0)}>
       <Icon name={now?.volume === 0 ? "mute" : "volume"} />

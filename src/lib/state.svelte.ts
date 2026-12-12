@@ -57,6 +57,7 @@ export function cleanSettings(loaded: unknown): Settings {
   s.backgroundBlur = num(s.backgroundBlur, 0, 40, d.backgroundBlur);
   s.glassFrost = num(s.glassFrost, 0, 40, d.glassFrost);
   s.backgroundDim = num(s.backgroundDim, 0, 0.9, d.backgroundDim);
+  s.crossfadeSecs = Math.round(num(s.crossfadeSecs, 0, 12, d.crossfadeSecs));
   const oneOf = <T,>(v: T, allowed: readonly T[], fallback: T) => (allowed.includes(v) ? v : fallback);
   s.theme = oneOf(s.theme, THEMES.map((t) => t.id), d.theme);
   s.font = oneOf(s.font, FONTS.map((f) => f.id), d.font);
@@ -73,10 +74,11 @@ export function cleanSettings(loaded: unknown): Settings {
   for (const k of Object.keys(d.customColours) as (keyof Settings["customColours"])[]) {
     s.customColours[k] = colour(s.customColours[k], d.customColours[k]);
   }
-  for (const k of ["compact", "effects", "glass", "sidebarCollapsed", "doubleClickToPlay", "showNextUp", "showGreeting", "closeToTray", "checkForUpdates", "autoInstallUpdates", "autoRest", "hideSpotifyApp"] as const) {
+  for (const k of ["compact", "effects", "glass", "sidebarCollapsed", "doubleClickToPlay", "showNextUp", "showLyrics", "showGreeting", "closeToTray", "checkForUpdates", "autoInstallUpdates", "findCoversOnline", "discordStatus", "autoRest", "hideSpotifyApp"] as const) {
     if (typeof s[k] !== "boolean") s[k] = d[k];
   }
   s.restGames = cleanGames(s.restGames);
+  s.discordAppId = typeof s.discordAppId === "string" ? s.discordAppId.replace(/\D/g, "").slice(0, 25) : "";
   if (typeof s.greetingName !== "string") s.greetingName = "";
   s.greetingName = s.greetingName.slice(0, 40);
   return s;
@@ -141,6 +143,8 @@ class AppState {
 
   /** Replaced as a whole after each scan, never changed in place (lighter on big libraries). */
   files = $state.raw<LocalFile[]>([]);
+  /** Goes up when covers were found online, so cover pictures load again. */
+  coverVersion = $state(0);
   scanning = $state(false);
   scanError = $state<string | null>(null);
 
@@ -238,7 +242,10 @@ class AppState {
     } finally {
       this.scanning = false;
     }
+    this.onScanned();
   }
+  /** Called after the Music Folder is read (Find Missing Covers runs then, if turned on). */
+  onScanned: () => void = () => {};
 
   saveSettings() {
     this.saveSettingsSoon();
@@ -323,7 +330,8 @@ export const app = new AppState();
 export function coverUrl(path: string, size = 320): string {
   const px = size * (typeof window === "undefined" ? 1 : window.devicePixelRatio || 1);
   const step = px <= 96 ? 96 : px <= 192 ? 192 : px <= 320 ? 320 : 640;
-  return `${convertFileSrc(path, "cover")}?s=${step}`;
+  const v = app.coverVersion ? `&v=${app.coverVersion}` : "";
+  return `${convertFileSrc(path, "cover")}?s=${step}${v}`;
 }
 
 /** URL the webview plays a Local File from. */

@@ -18,8 +18,8 @@ export type Roundness = "sharp" | "normal" | "round";
 export type CardSize = "small" | "medium" | "large";
 export type NowPlayingBackground = "cover" | "accent" | "plain";
 export type StartPage = "last" | "home" | "spotify" | "files";
-export type SidebarItemId = "home" | "spotify" | "files" | "filePlaylists";
-export type PlayerButtonId = "shuffle" | "repeat" | "like" | "source" | "devices" | "nowPlaying" | "volume";
+export type SidebarItemId = "home" | "spotify" | "files" | "stats" | "filePlaylists";
+export type PlayerButtonId = "shuffle" | "repeat" | "like" | "source" | "devices" | "queue" | "nowPlaying" | "volume";
 export type SongColumnId = "number" | "cover" | "album" | "time";
 export type HomeSectionId = "recent" | "albums" | "artists" | "liked" | "spRecent" | "spTopArtists" | "spPlaylists";
 export type ShortcutAction = "playPause" | "next" | "previous" | "volumeUp" | "volumeDown";
@@ -100,6 +100,10 @@ export interface Settings {
   /** How the Now Playing screen is arranged. */
   nowPlayingLayout: NowPlayingLayout;
   showNextUp: boolean;
+  /** Seconds one Local File fades into the next: 0 (off) to 12. */
+  crossfadeSecs: number;
+  /** Show lyrics on Now Playing when the song has them. */
+  showLyrics: boolean;
 
   // ---- Startup and window ----
   startPage: StartPage;
@@ -112,6 +116,12 @@ export interface Settings {
   checkForUpdates: boolean;
   /** Download new versions quietly and install them when Petal isn't in use. */
   autoInstallUpdates: boolean;
+  /** Look up covers for albums that have none, on MusicBrainz (sends album and artist names there). */
+  findCoversOnline: boolean;
+  /** Show what's playing on the user's Discord profile. */
+  discordStatus: boolean;
+  /** The Application ID of the user's own Discord app (its name is what Discord shows). Not a secret. */
+  discordAppId: string;
 }
 
 /** A playlist of Local Files, saved only on this PC. */
@@ -154,7 +164,9 @@ export type View =
   | { kind: "artist"; name: string }
   | { kind: "album"; name: string; artist: string }
   | { kind: "playlist"; id: string }
-  | { kind: "settings" };
+  | { kind: "settings" }
+  | { kind: "queue" }
+  | { kind: "stats" };
 
 export const THEMES: { id: ThemeId; name: string }[] = [
   { id: "midnight", name: "Midnight" },
@@ -181,6 +193,7 @@ export const SIDEBAR_NAMES: Record<SidebarItemId, string> = {
   home: "Home",
   spotify: "Spotify",
   files: "My Files",
+  stats: "Stats",
   filePlaylists: "File Playlists",
 };
 
@@ -190,6 +203,7 @@ export const PLAYER_BUTTON_NAMES: Record<PlayerButtonId, string> = {
   like: "Like (♥)",
   source: "Spotify / Local File label",
   devices: "Play on another device",
+  queue: "Queue",
   nowPlaying: "Now Playing",
   volume: "Volume",
 };
@@ -263,12 +277,13 @@ export const DEFAULT_SETTINGS: Settings = {
     { id: "home", visible: true },
     { id: "spotify", visible: true },
     { id: "files", visible: true },
+    { id: "stats", visible: true },
     { id: "filePlaylists", visible: true },
   ],
   sidebarCollapsed: false,
   sidebarSide: "left",
   playerBarAt: "bottom",
-  playerButtons: { shuffle: true, repeat: true, like: true, source: true, devices: true, nowPlaying: true, volume: true },
+  playerButtons: { shuffle: true, repeat: true, like: true, source: true, devices: true, queue: true, nowPlaying: true, volume: true },
   songColumns: { number: true, cover: true, album: true, time: true },
 
   doubleClickToPlay: false,
@@ -276,6 +291,8 @@ export const DEFAULT_SETTINGS: Settings = {
   nowPlayingBackground: "cover",
   nowPlayingLayout: "side",
   showNextUp: true,
+  crossfadeSecs: 0,
+  showLyrics: false,
 
   startPage: "last",
   showGreeting: true,
@@ -283,6 +300,9 @@ export const DEFAULT_SETTINGS: Settings = {
   closeToTray: true,
   checkForUpdates: true,
   autoInstallUpdates: true,
+  findCoversOnline: false,
+  discordStatus: false,
+  discordAppId: "",
 };
 
 /** Settings that make up "the look", for the "Reset look" button. */

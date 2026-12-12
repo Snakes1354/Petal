@@ -1,6 +1,6 @@
 [package]
 name = "petal"
-version = "0.3.1"
+version = "0.4.0"
 description = "Petal: a light, customizable music player"
 authors = ["Snakes1354"]
 edition = "2024"

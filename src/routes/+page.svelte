@@ -4,6 +4,8 @@
   import { app } from "$lib/state.svelte";
   import { player } from "$lib/player.svelte";
   import { applyShortcuts, listenToSystem } from "$lib/system";
+  import { startDiscordStatus } from "$lib/discord.svelte";
+  import { stats } from "$lib/stats.svelte";
   import { applyLook } from "$lib/look";
   import { getCurrentWebview } from "@tauri-apps/api/webview";
   import TitleBar from "$lib/components/TitleBar.svelte";
@@ -13,6 +15,8 @@
   import FilesView from "$lib/components/FilesView.svelte";
   import CollectionView from "$lib/components/CollectionView.svelte";
   import SpotifyView from "$lib/components/SpotifyView.svelte";
+  import QueueView from "$lib/components/QueueView.svelte";
+  import StatsView from "$lib/components/StatsView.svelte";
   import SettingsView from "$lib/components/SettingsView.svelte";
   import NowPlaying from "$lib/components/NowPlaying.svelte";
   import MiniPlayer from "$lib/components/MiniPlayer.svelte";
@@ -25,6 +29,8 @@
     await listenToSystem();
     const session = await app.load();
     player.restore(session);
+    startDiscordStatus();
+    stats.load().then(() => stats.start());
     spotify.init();
     updates.checkSoon();
     await applyShortcuts();
@@ -47,7 +53,7 @@
   });
 
   // Pages whose song list scrolls by itself (the page around it stays put).
-  const fixedViews = ["files", "artist", "album", "playlist", "spPlaylist", "spAlbum"];
+  const fixedViews = ["files", "artist", "album", "playlist", "spPlaylist", "spAlbum", "queue"];
 
   const background = $derived(
     app.settings.backgroundImage ? `url("${convertFileSrc(app.settings.backgroundImage)}")` : "none",
@@ -87,6 +93,10 @@
             <FilesView list={app.view.list} />
           {:else if app.view.kind === "settings"}
             <SettingsView />
+          {:else if app.view.kind === "queue"}
+            <QueueView />
+          {:else if app.view.kind === "stats"}
+            <StatsView />
           {:else}
             {#key app.view}
               <CollectionView view={app.view} />

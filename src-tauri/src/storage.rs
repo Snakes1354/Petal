@@ -9,7 +9,7 @@ use tauri::{AppHandle, Manager};
 
 /// Only these names may be read or written, so the frontend can never
 /// touch any other file through these commands.
-const ALLOWED: [&str; 4] = ["settings", "data", "session", "queue"];
+const ALLOWED: [&str; 5] = ["settings", "data", "session", "queue", "stats"];
 
 fn file_path(app: &AppHandle, name: &str) -> Result<PathBuf, String> {
     if !ALLOWED.contains(&name) {
@@ -37,8 +37,8 @@ pub fn load_json(app: AppHandle, name: String) -> Result<serde_json::Value, Stri
 pub fn save_json(app: AppHandle, name: String, value: serde_json::Value) -> Result<(), String> {
     let path = file_path(&app, &name)?;
     let tmp = path.with_extension("json.tmp");
-    // The queue can be a whole library: kept compact. The rest stay readable.
-    let text = if name == "queue" {
+    // The queue and Listening Stats can be big: kept compact. The rest stay readable.
+    let text = if name == "queue" || name == "stats" {
         serde_json::to_string(&value)
     } else {
         serde_json::to_string_pretty(&value)

@@ -1,5 +1,7 @@
-// Plays Local Files through one <audio> element, keeps the queue, and
-// reports to Windows' media overlay so media keys work.
+// Plays Local Files, keeps the queue, and reports to Windows' media
+// overlay so media keys work. There are two <audio> elements so one song
+// can fade into the next (Crossfade); only the "active" one is in charge,
+// and events from the other are ignored.
 
 import { invoke } from "@tauri-apps/api/core";
 import { app, audioUrl, coverUrl } from "./state.svelte";
@@ -15,7 +17,14 @@ function shuffled<T>(items: T[]): T[] {
 }
 
 class Player {
-  private audio = new Audio();
+  private els = [new Audio(), new Audio()];
+  private active = 0;
+  /** The element playing the current song. */
+  private get audio() {
+    return this.els[this.active];
+  }
+  /** While Crossfade runs: the song fading out, and the timer moving the volumes. */
+  private fade: { from: HTMLAudioElement; timer: ReturnType<typeof setInterval> } | null = null;
   /** The queue in the order the user chose, kept so shuffle can be undone. */
   private ordered: string[] = [];
   /** After playing one searched song: Shuffle picks from the whole library instead of the queue. */
@@ -44,32 +53,40 @@ class Player {
   onStartedPlaying: () => void = () => {};
 
   constructor() {
-    this.audio.preload = "auto";
-    this.audio.addEventListener("play", () => {
-      this.playing = true;
-      this.onStartedPlaying();
-    });
-    this.audio.addEventListener("pause", () => {
-      this.playing = false;
-      this.saveSession();
-    });
-    this.audio.addEventListener("loadedmetadata", () => (this.duration = this.audio.duration));
-    this.audio.addEventListener("timeupdate", () => {
-      // Nothing to update on screen while Resting or hidden in the tray.
-      // The clock shows whole seconds, so the screen is only updated once a
-      // second instead of every time the browser reports (about 4 times).
-      if (!app.resting && !document.hidden) {
-        const t = this.audio.currentTime;
-        if (Math.floor(t) !== Math.floor(this.position) || Math.abs(t - this.position) > 1) this.position = t;
-      }
-      if (Date.now() - this.lastSessionSave > 15_000) this.saveSession();
-    });
-    this.audio.addEventListener("ended", () => this.onEnded());
-    this.audio.addEventListener("error", () => {
-      this.error = "This file couldn't be played. Skipping it.";
-      setTimeout(() => (this.error = null), 4000);
-      if (this.index < this.queue.length - 1) this.next();
-    });
+    for (const el of this.els) {
+      el.preload = "auto";
+      const mine = () => el === this.audio;
+      el.addEventListener("play", () => {
+        if (!mine()) return;
+        this.playing = true;
+        this.onStartedPlaying();
+      });
+      el.addEventListener("pause", () => {
+        if (!mine()) return;
+        this.playing = false;
+        this.saveSession();
+      });
+      el.addEventListener("loadedmetadata", () => mine() && (this.duration = el.duration));
+      el.addEventListener("timeupdate", () => {
+        if (!mine()) return;
+        const t = el.currentTime;
+        // Nothing to update on screen while Resting or hidden in the tray.
+        // The clock shows whole seconds, so the screen is only updated once a
+        // second instead of every time the browser reports (about 4 times).
+        if (!app.resting && !document.hidden) {
+          if (Math.floor(t) !== Math.floor(this.position) || Math.abs(t - this.position) > 1) this.position = t;
+        }
+        if (Date.now() - this.lastSessionSave > 15_000) this.saveSession();
+        this.maybeCrossfade(el);
+      });
+      el.addEventListener("ended", () => mine() && this.onEnded());
+      el.addEventListener("error", () => {
+        if (!mine() || !el.getAttribute("src")) return;
+        this.error = "This file couldn't be played. Skipping it.";
+        setTimeout(() => (this.error = null), 4000);
+        if (this.index < this.queue.length - 1) this.next();
+      });
+    }
 
     const ms = navigator.mediaSession;
     if (ms) {
@@ -84,7 +101,7 @@ class Player {
   /** Puts back the queue, song, place and volume from last time, paused. */
   restore(session: Session) {
     this.volume = session.volume;
-    this.audio.volume = session.volume;
+    for (const el of this.els) el.volume = session.volume;
     this.shuffle = session.shuffle;
     this.repeat = session.repeat;
     const queue = session.queue.filter((p) => app.byPath.has(p));
@@ -101,6 +118,7 @@ class Player {
     const path = this.queue[i];
     const file = path ? app.byPath.get(path) : undefined;
     if (!file) return;
+    this.stopFade();
     this.index = i;
     this.position = startAt;
     this.duration = file.durationSecs;
@@ -155,6 +173,49 @@ class Player {
     this.ordered.push(file.path);
   }
 
+  // ---- Editing the queue (the Queue page) ----
+
+  /** After an edit, the order to go back to when Shuffle is turned off follows the edit. */
+  private edited(queue: string[]) {
+    this.queue = queue;
+    this.shufflePool = null;
+    if (!this.shuffle) this.ordered = [...queue];
+    else {
+      const keep = new Set(queue);
+      this.ordered = this.ordered.filter((p) => keep.has(p));
+    }
+    this.saveSession();
+  }
+
+  /** Moves an upcoming song (by its place in the queue) to another upcoming place. */
+  moveInQueue(from: number, to: number) {
+    const first = this.index + 1;
+    if (from < first || to < first || from >= this.queue.length || to >= this.queue.length || from === to) return;
+    const q = [...this.queue];
+    const [p] = q.splice(from, 1);
+    q.splice(to, 0, p);
+    this.edited(q);
+  }
+
+  /** Takes an upcoming song out of the queue. */
+  removeFromQueue(i: number) {
+    if (i <= this.index || i >= this.queue.length) return;
+    const q = [...this.queue];
+    q.splice(i, 1);
+    this.edited(q);
+  }
+
+  /** Removes everything after the song that's playing. */
+  clearUpcoming() {
+    if (this.index < 0) return;
+    this.edited(this.queue.slice(0, this.index + 1));
+  }
+
+  /** Jumps to a song in the queue. */
+  playQueueAt(i: number) {
+    if (i >= 0 && i < this.queue.length) this.load(i, true);
+  }
+
   play() {
     if (this.index < 0) {
       if (app.files.length) this.playList(app.files);
@@ -163,6 +224,7 @@ class Player {
     this.audio.play().catch(() => {});
   }
   pause() {
+    this.stopFade();
     this.audio.pause();
   }
   toggle() {
@@ -195,14 +257,71 @@ class Player {
     }
   }
 
+  // ---- Crossfade ----
+
+  /** The song that plays after this one by itself, or -1. */
+  private nextIndex() {
+    if (this.repeat === "one") return -1;
+    if (this.index < this.queue.length - 1) return this.index + 1;
+    return this.repeat === "all" && this.queue.length > 1 ? 0 : -1;
+  }
+
+  /** Near the end of a song, starts the next one quietly on the other element and fades between them. */
+  private maybeCrossfade(el: HTMLAudioElement) {
+    const secs = app.settings.crossfadeSecs;
+    if (secs <= 0 || this.fade || el.paused) return;
+    const left = el.duration - el.currentTime;
+    // Very short songs, and songs whose length isn't known yet, just play out.
+    if (!Number.isFinite(left) || left > secs || el.duration < secs * 2 + 1) return;
+    const n = this.nextIndex();
+    const file = n >= 0 ? app.byPath.get(this.queue[n]) : undefined;
+    if (!file) return;
+
+    const from = el;
+    const to = this.els[1 - this.active];
+    to.src = audioUrl(file.path);
+    to.volume = 0;
+    this.active = 1 - this.active;
+    this.index = n;
+    this.position = 0;
+    this.duration = file.durationSecs;
+    to.play().catch(() => {});
+    app.markPlayed(file.path);
+    this.updateMediaSession(file);
+    this.saveSession();
+
+    const started = Date.now();
+    const length = Math.max(0.5, left) * 1000;
+    const timer = setInterval(() => {
+      const t = Math.min(1, (Date.now() - started) / length);
+      // Equal-power curves keep the loudness even through the middle of the fade.
+      from.volume = this.volume * Math.cos((t * Math.PI) / 2);
+      to.volume = this.volume * Math.sin((t * Math.PI) / 2);
+      if (t >= 1) this.stopFade();
+    }, 50);
+    this.fade = { from, timer };
+  }
+
+  /** Ends a fade at once: the old song stops and the new one is at full volume. */
+  private stopFade() {
+    if (!this.fade) return;
+    clearInterval(this.fade.timer);
+    this.fade.from.pause();
+    this.fade.from.removeAttribute("src");
+    this.fade = null;
+    this.audio.volume = this.volume;
+  }
+
   seek(secs: number) {
+    this.stopFade();
     this.audio.currentTime = Math.max(0, secs);
     this.position = this.audio.currentTime;
   }
 
   setVolume(v: number) {
     this.volume = Math.min(1, Math.max(0, v));
-    this.audio.volume = this.volume;
+    // While fading, the fade timer sets the volumes from this.volume.
+    if (!this.fade) for (const el of this.els) el.volume = this.volume;
     this.saveSession();
   }
 
@@ -234,6 +353,7 @@ class Player {
   pruneMissing() {
     const current = this.queue[this.index];
     if (current && !app.byPath.has(current)) {
+      this.stopFade();
       this.audio.pause();
       this.audio.removeAttribute("src");
       this.queue = [];

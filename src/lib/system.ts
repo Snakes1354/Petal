@@ -3,6 +3,8 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { covers } from "./covers.svelte";
+import { stats } from "./stats.svelte";
 import { getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
 import { register, unregisterAll } from "@tauri-apps/plugin-global-shortcut";
 import { enable, disable, isEnabled } from "@tauri-apps/plugin-autostart";
@@ -113,6 +115,7 @@ export function toggleMaximize() {
 
 export async function quit() {
   player.saveSession();
+  stats.saveNow();
   // A downloaded update installs on the way out (Petal closes either way;
   // if the install fails it just quits as normal).
   await updates.installOnQuit().catch(() => {});
@@ -125,6 +128,7 @@ export async function listenToSystem() {
     if (e.payload === "quit") quit();
     else runAction(e.payload as ShortcutAction);
   });
+  await covers.listen();
   await listen<boolean>("resting", (e) => {
     app.resting = e.payload;
     if (!e.payload) spotify.refreshNow();

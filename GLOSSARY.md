@@ -51,6 +51,10 @@ _Avoid_: Photo, album photo, image, thumbnail
 A picture file (such as `cover.jpg` or `folder.jpg`) beside Local Files that stands in as their Cover Art when the files carry none inside them.
 _Avoid_: Fallback image
 
+**Found Cover**:
+Cover Art that Petal looked up online for an album that had none in its files or folder. Kept by Petal only; the music files are not changed. Only looked up when the user turns it on.
+_Avoid_: Downloaded art, online cover
+
 **Placeholder Tile**:
 The plain music-note square shown when a song has no Cover Art anywhere.
 _Avoid_: Default image, blank cover
@@ -72,6 +76,30 @@ _Avoid_: Widget, compact window
 The full-screen view of the playing song with large Cover Art.
 _Avoid_: Full-screen mode
 
+**Queue**:
+The songs lined up to play, in order: the one playing and those coming next. The user can reorder it and take songs out on the Queue page.
+_Avoid_: Up next (for the whole list), playlist
+
+**Crossfade**:
+The end of one Local File fading out while the next fades in, for a length the user picks (off by default).
+_Avoid_: Blend, gapless
+
+**Lyrics**:
+The words of the playing song, shown on the Now Playing View. Synced Lyrics carry a time for each line, so the line being sung lights up; plain lyrics are shown as text.
+_Avoid_: Subtitles, karaoke
+
+**Discord Status**:
+The "Listening to" line on the user's Discord profile, showing the song that is playing (nothing while paused). Off unless the user turns it on.
+_Avoid_: Rich presence, activity
+
+**Listening Stats**:
+How long the user listened each day and which songs, artists and albums they played most, kept only on the user's PC.
+_Avoid_: History, analytics, Wrapped
+
+**Play**:
+One counted listen of a song in Listening Stats: it counts once the song has played for 30 seconds (or half of it, for very short songs).
+_Avoid_: Stream, listen (as a count)
+
 **Compact Mode**:
 A setting that shrinks rows so more songs fit on screen.
 
@@ -87,7 +115,7 @@ A named set of colours for the whole app (Midnight, Light, OLED Black, Neon, or 
 _Avoid_: Skin, style
 
 **Sidebar**:
-The column on the left of the Main Window with Home, Spotify, My Files, File Playlists and Settings. The user picks its order and which items show, and can shrink it to icons.
+The column on the left of the Main Window with Home, Spotify, My Files, Stats, File Playlists and Settings. The user picks its order and which items show, and can shrink it to icons.
 _Avoid_: Menu, navigation
 
 **Effects**:
