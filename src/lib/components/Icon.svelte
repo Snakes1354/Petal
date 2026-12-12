@@ -36,6 +36,7 @@
     queue: '<path d="M3 6h13M3 12h13M3 18h8M17 14v7l5-3.5z"/>',
     devices: '<rect x="3" y="4" width="13" height="10" rx="1"/><rect x="17" y="8" width="4" height="12" rx="1"/><path d="M7 20h6"/>',
     external: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>',
+    moon: '<path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/>',
     sliders: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
   } as const;
   export type IconName = keyof typeof PATHS;

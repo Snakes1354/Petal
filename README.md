@@ -10,6 +10,7 @@ A light, customizable music player for Windows. It plays your Spotify Premium mu
 - **Liked Files** (♥) and **File Playlists** (+ in the sidebar)
 - **Home page** you can customize: show, hide and reorder sections
 - **Now Playing view** with a big Cover Art and the queue
+- **Sleep Timer:** the moon button on the player bar pauses the music after 15 minutes to 2 hours (fading out gently first) or at the end of the song, for Local Files and Spotify
 - **Mini-Player:** a small always-on-top bar (button at the top right)
 - **Make it yours (Settings):** themes (Midnight, Light, OLED Black, Neon, or your own colours), any accent colour, font, size, sharp or round corners, card size, compact mode, Glass mode (see-through frosted panels in a colour you pick, with a tick box to turn it on or off), background picture with blur and dimness; reorder or hide sidebar items, shrink it to icons, or put it on the right; player bar at the bottom or top; three Now Playing layouts (side by side, centred, big cover); pick the player bar buttons and song list columns; one or double click to play; Now Playing background; which page Petal opens on; greeting with your name; what the close button does. Save your whole setup to a file and load it on another PC.
 - **Light on your PC:** small cached copies of Cover Art, a fast first scan, an Effects switch to turn off blur and animations, and barely any work while music plays or Petal sits in the tray, even with a huge library
