@@ -101,3 +101,7 @@ _Avoid_: Transparency, blur mode
 **Setup File**:
 A file holding the user's choices (look, layout, shortcut keys and so on), saved from Settings and loaded on this or another PC. Never holds the Music Folder or the Spotify sign-in.
 _Avoid_: Settings file, profile, backup (for the file itself)
+
+**Sleep Timer**:
+Pauses whatever is playing after a chosen time, fading the volume out over the last 15 seconds, or when the current song ends. Not saved: it's off when Petal restarts.
+_Avoid_: Auto-stop, shutdown timer

@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
+  import SleepTimer from "./SleepTimer.svelte";
   import Cover from "./Cover.svelte";
   import DevicePicker from "./DevicePicker.svelte";
   import { app, formatTime } from "$lib/state.svelte";
@@ -67,6 +68,7 @@
       <span class="tag" title={now.deviceName ? `Playing on ${now.deviceName}` : ""}>{now.source === "spotify" ? "Spotify" : "Local File"}</span>
     {/if}
     {#if show.devices && controls.source === "spotify" && spotify.connected}<DevicePicker />{/if}
+    <SleepTimer />
     {#if show.nowPlaying}<button class="icon-btn" aria-label="Open Now Playing" title="Now Playing" onclick={() => (app.nowPlayingOpen = !app.nowPlayingOpen)}><Icon name="queue" /></button>{/if}
     {#if show.volume}
     <button class="icon-btn" aria-label={now?.volume === 0 ? "Unmute" : "Mute"} onclick={() => controls.setVolume(now?.volume === 0 ? 0.8 : 0)}>
