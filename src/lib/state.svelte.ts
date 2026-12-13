@@ -59,6 +59,7 @@ export function cleanSettings(loaded: unknown): Settings {
   s.glassFrost = num(s.glassFrost, 0, 40, d.glassFrost);
   s.backgroundDim = num(s.backgroundDim, 0, 0.9, d.backgroundDim);
   s.crossfadeSecs = Math.round(num(s.crossfadeSecs, 0, 12, d.crossfadeSecs));
+  s.playbackSpeed = Math.round(num(s.playbackSpeed, 0.5, 2, d.playbackSpeed) * 20) / 20;
   s.eqGains = Array.from({ length: 5 }, (_, i) => Math.round(num(Array.isArray(s.eqGains) ? s.eqGains[i] : 0, -12, 12, 0)));
   if (typeof s.eqPreset !== "string" || (s.eqPreset !== "custom" && !(s.eqPreset in EQ_PRESETS))) s.eqPreset = "custom";
   const oneOf = <T,>(v: T, allowed: readonly T[], fallback: T) => (allowed.includes(v) ? v : fallback);

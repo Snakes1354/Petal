@@ -102,6 +102,8 @@ export interface Settings {
   showNextUp: boolean;
   /** Seconds one Local File fades into the next: 0 (off) to 12. */
   crossfadeSecs: number;
+  /** Playback Speed for Local Files: 0.5 to 2 (1 is normal). The pitch stays the same. */
+  playbackSpeed: number;
   /** Show lyrics on Now Playing when the song has them. */
   showLyrics: boolean;
   /** The Equalizer (for Local Files). */
@@ -304,6 +306,7 @@ export const DEFAULT_SETTINGS: Settings = {
   nowPlayingLayout: "side",
   showNextUp: true,
   crossfadeSecs: 0,
+  playbackSpeed: 1,
   showLyrics: false,
   eqOn: false,
   eqPreset: "flat",

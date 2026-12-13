@@ -30,6 +30,8 @@ class Player {
   private ordered: string[] = [];
   /** After playing one searched song: Shuffle picks from the whole library instead of the queue. */
   private shufflePool: string[] | null = null;
+  /** Playback Speed, from Settings; 1 is normal. */
+  private speed = 1;
 
   /** Replaced as a whole, never changed in place. */
   queue = $state.raw<string[]>([]);
@@ -145,6 +147,7 @@ class Player {
     this.position = startAt;
     this.duration = file.durationSecs;
     this.audio.src = audioUrl(file.path);
+    this.applySpeed(this.audio);
     if (startAt > 0) {
       this.audio.addEventListener("loadedmetadata", () => (this.audio.currentTime = startAt), {
         once: true,
@@ -292,9 +295,10 @@ class Player {
   private maybeCrossfade(el: HTMLAudioElement) {
     const secs = app.settings.crossfadeSecs;
     if (secs <= 0 || this.fade || el.paused) return;
-    const left = el.duration - el.currentTime;
+    // In seconds on the clock, which differ from the song's own seconds at another Playback Speed.
+    const left = (el.duration - el.currentTime) / this.speed;
     // Very short songs, and songs whose length isn't known yet, just play out.
-    if (!Number.isFinite(left) || left > secs || el.duration < secs * 2 + 1) return;
+    if (!Number.isFinite(left) || left > secs || el.duration / this.speed < secs * 2 + 1) return;
     const n = this.nextIndex();
     const file = n >= 0 ? app.byPath.get(this.queue[n]) : undefined;
     if (!file) return;
@@ -302,6 +306,7 @@ class Player {
     const from = el;
     const to = this.els[1 - this.active];
     to.src = audioUrl(file.path);
+    this.applySpeed(to);
     to.volume = 0;
     this.active = 1 - this.active;
     this.index = n;
@@ -345,6 +350,19 @@ class Player {
     // While fading, the fade timer sets the volumes from this.volume.
     if (!this.fade) for (const el of this.els) el.volume = this.volume;
     this.saveSession();
+  }
+
+  /** Sets the Playback Speed (0.5 to 2) for both elements; the pitch stays the same. */
+  setSpeed(rate: number) {
+    this.speed = Math.min(2, Math.max(0.5, rate));
+    for (const el of this.els) this.applySpeed(el);
+  }
+
+  /** Loading a new src resets the rate to the default one, so both are set. */
+  private applySpeed(el: HTMLAudioElement) {
+    el.preservesPitch = true;
+    el.defaultPlaybackRate = this.speed;
+    el.playbackRate = this.speed;
   }
 
   toggleShuffle() {

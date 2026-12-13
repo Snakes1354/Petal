@@ -21,7 +21,9 @@ export function startDiscordStatus() {
       const appId = on ? app.settings.discordAppId.trim() : "";
       // Paused or stopped: nothing is shown.
       const playing = on && n && n.playing ? n : null;
-      const startedAt = playing ? Math.round(Date.now() - playing.position * 1000) : 0;
+      // With a Playback Speed other than 1, a Local File's time on the clock differs from its length.
+      const speed = playing?.source === "local" ? app.settings.playbackSpeed : 1;
+      const startedAt = playing ? Math.round(Date.now() - (playing.position / speed) * 1000) : 0;
       const picture = playing ? (playing.bigCoverUrl ?? playing.coverUrl) : null;
       const song = playing
         ? {
@@ -29,7 +31,7 @@ export function startDiscordStatus() {
             artist: playing.artist,
             album: playing.album,
             startedAt,
-            endsAt: playing.duration > 0 ? Math.round(startedAt + playing.duration * 1000) : null,
+            endsAt: playing.duration > 0 ? Math.round(startedAt + (playing.duration / speed) * 1000) : null,
             imageUrl: picture?.startsWith("https://") ? picture : null,
           }
         : null;
