@@ -2,6 +2,7 @@
   import Icon from "./Icon.svelte";
   import Cover from "./Cover.svelte";
   import LyricsPanel from "./LyricsPanel.svelte";
+  import Visualizer from "./Visualizer.svelte";
   import { app, coverUrl, formatTime } from "$lib/state.svelte";
   import { player } from "$lib/player.svelte";
   import { spotify, pickImage, artistNames } from "$lib/spotify.svelte";
@@ -10,6 +11,10 @@
   const now = $derived(controls.now);
   const layout = $derived(app.settings.nowPlayingLayout);
   const lyricsOn = $derived(app.settings.showLyrics);
+  function toggleVisualizer() {
+    app.settings.showVisualizer = !app.settings.showVisualizer;
+    app.saveSettings();
+  }
   function toggleLyrics() {
     app.settings.showLyrics = !app.settings.showLyrics;
     app.saveSettings();
@@ -53,12 +58,18 @@
     <img class="blur" src={backdrop} alt="" aria-hidden="true" />
   {/if}
   <div class="shade"></div>
+  {#if app.settings.showVisualizer && now?.source === "local"}<Visualizer />{/if}
 
   <div class="inner">
     <div class="top">
       <button class="round" aria-label="Close Now Playing" onclick={() => (app.nowPlayingOpen = false)}><Icon name="chevronDown" size={20} /></button>
       <span class="kicker">Now Playing{now?.deviceName ? ` on ${now.deviceName}` : ""}</span>
+      <span class="top-buttons">
+      {#if now?.source === "local"}
+        <button class="round" class:on={app.settings.showVisualizer} aria-label="Visualizer" aria-pressed={app.settings.showVisualizer} title={app.settings.showVisualizer ? "Hide the moving bars" : "Show moving bars that follow the music"} onclick={toggleVisualizer}><Icon name="wave" size={20} /></button>
+      {/if}
       <button class="round" class:on={lyricsOn} aria-label="Lyrics" aria-pressed={lyricsOn} title={lyricsOn ? "Hide lyrics" : "Show lyrics"} onclick={toggleLyrics}><Icon name="lyrics" size={20} /></button>
+      </span>
     </div>
 
     {#if now}
@@ -148,9 +159,12 @@
     flex-direction: column;
   }
   .top {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    justify-content: space-between;
+  }
+  .top-buttons {
+    justify-self: end;
   }
   .kicker {
     font-size: 12px;
@@ -183,6 +197,13 @@
     display: flex;
     align-items: center;
     gap: 56px;
+  }
+  .top-buttons {
+    display: flex;
+    gap: 10px;
+  }
+  .top > .round:first-child {
+    justify-self: start;
   }
   .round.on {
     background: #fff;

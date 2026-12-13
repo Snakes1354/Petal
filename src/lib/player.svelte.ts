@@ -5,6 +5,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { app, audioUrl, coverUrl } from "./state.svelte";
+import { audioGraph } from "./audiograph";
 import type { LocalFile, RepeatMode, Session } from "./types";
 
 function shuffled<T>(items: T[]): T[] {
@@ -57,6 +58,7 @@ class Player {
   constructor() {
     for (const el of this.els) {
       el.preload = "auto";
+      audioGraph.register(el);
       const mine = () => el === this.audio;
       el.addEventListener("play", () => {
         if (!mine()) return;
@@ -116,7 +118,27 @@ class Player {
     this.load(i >= 0 ? i : 0, false, i >= 0 ? session.position : 0);
   }
 
-  private load(i: number, autoplay: boolean, startAt = 0) {
+  /**
+   * Runs `work` (saving new details into a song file). If that song is
+   * playing, it is let go of first and picked up again at the same place,
+   * since the file changes underneath it.
+   */
+  async whileEditing<T>(path: string, work: () => Promise<T>): Promise<T> {
+    if (this.queue[this.index] !== path) return work();
+    const at = this.audio.currentTime;
+    const wasPlaying = this.playing;
+    this.stopFade();
+    this.audio.pause();
+    this.audio.removeAttribute("src");
+    this.audio.load();
+    try {
+      return await work();
+    } finally {
+      this.load(this.index, wasPlaying, at, true);
+    }
+  }
+
+  private load(i: number, autoplay: boolean, startAt = 0, again = false) {
     const path = this.queue[i];
     const file = path ? app.byPath.get(path) : undefined;
     if (!file) return;
@@ -133,7 +155,7 @@ class Player {
     }
     if (autoplay) {
       this.audio.play().catch(() => {});
-      app.markPlayed(file.path);
+      if (!again) app.markPlayed(file.path);
     }
     this.updateMediaSession(file);
     this.saveSession();

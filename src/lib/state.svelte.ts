@@ -17,6 +17,7 @@ import {
   type Settings,
   type View,
 } from "./types";
+import { EQ_PRESETS } from "./audiograph";
 
 /** Fills in any setting missing from an older saved file. */
 function withDefaults<T extends object>(defaults: T, loaded: unknown): T {
@@ -59,6 +60,8 @@ export function cleanSettings(loaded: unknown): Settings {
   s.backgroundDim = num(s.backgroundDim, 0, 0.9, d.backgroundDim);
   s.crossfadeSecs = Math.round(num(s.crossfadeSecs, 0, 12, d.crossfadeSecs));
   s.playbackSpeed = Math.round(num(s.playbackSpeed, 0.5, 2, d.playbackSpeed) * 20) / 20;
+  s.eqGains = Array.from({ length: 5 }, (_, i) => Math.round(num(Array.isArray(s.eqGains) ? s.eqGains[i] : 0, -12, 12, 0)));
+  if (typeof s.eqPreset !== "string" || (s.eqPreset !== "custom" && !(s.eqPreset in EQ_PRESETS))) s.eqPreset = "custom";
   const oneOf = <T,>(v: T, allowed: readonly T[], fallback: T) => (allowed.includes(v) ? v : fallback);
   s.theme = oneOf(s.theme, THEMES.map((t) => t.id), d.theme);
   s.font = oneOf(s.font, FONTS.map((f) => f.id), d.font);
@@ -75,7 +78,7 @@ export function cleanSettings(loaded: unknown): Settings {
   for (const k of Object.keys(d.customColours) as (keyof Settings["customColours"])[]) {
     s.customColours[k] = colour(s.customColours[k], d.customColours[k]);
   }
-  for (const k of ["compact", "effects", "glass", "sidebarCollapsed", "doubleClickToPlay", "showNextUp", "showLyrics", "showGreeting", "closeToTray", "checkForUpdates", "autoInstallUpdates", "findCoversOnline", "discordStatus", "autoRest", "hideSpotifyApp"] as const) {
+  for (const k of ["compact", "effects", "glass", "sidebarCollapsed", "doubleClickToPlay", "showNextUp", "showLyrics", "eqOn", "showVisualizer", "showGreeting", "closeToTray", "checkForUpdates", "autoInstallUpdates", "findCoversOnline", "watchFolder", "discordStatus", "autoRest", "hideSpotifyApp"] as const) {
     if (typeof s[k] !== "boolean") s[k] = d[k];
   }
   s.restGames = cleanGames(s.restGames);
@@ -138,6 +141,8 @@ class AppState {
   data = $state<SavedData>(structuredClone(DEFAULT_DATA));
   view = $state<View>({ kind: "home" });
   nowPlayingOpen = $state(false);
+  /** The Local File whose details are being edited, if any. */
+  editingPath = $state<string | null>(null);
   mini = $state(false);
   resting = $state(false);
   ready = $state(false);
@@ -303,6 +308,12 @@ class AppState {
   }
 
   // ---- Recently played ----
+  /** After a song's details were edited: shows the new details (and cover). */
+  updateFile(f: LocalFile, coverChanged: boolean) {
+    this.files = this.files.map((x) => (x.path === f.path ? f : x));
+    if (coverChanged) this.coverVersion++;
+  }
+
   markPlayed(path: string) {
     const list = this.data.recentlyPlayed.filter((p) => p !== path);
     list.unshift(path);

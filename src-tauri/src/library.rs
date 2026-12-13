@@ -19,7 +19,7 @@ pub const AUDIO_EXTENSIONS: [&str; 6] = ["mp3", "flac", "m4a", "wav", "ogg", "op
 
 /// Picture files used as a Folder Cover, in order of preference.
 const FOLDER_COVER_NAMES: [&str; 5] = ["cover", "folder", "front", "album", "albumart"];
-const PICTURE_EXTENSIONS: [&str; 4] = ["jpg", "jpeg", "png", "webp"];
+pub const PICTURE_EXTENSIONS: [&str; 4] = ["jpg", "jpeg", "png", "webp"];
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -53,7 +53,7 @@ fn modified_secs(path: &Path) -> u64 {
 
 /// Reads one file's details. A file with no details falls back to its
 /// file name as the title, so it still shows up and plays.
-fn read_file(path: &Path) -> LocalFile {
+pub fn read_file(path: &Path) -> LocalFile {
     let fallback_title = path
         .file_stem()
         .and_then(|s| s.to_str())
@@ -469,5 +469,52 @@ pub(crate) mod tests {
         assert_eq!(find_lyrics(&inside).as_deref(), Some("[00:01.00]Hello beside"));
 
         let _ = fs::remove_dir_all(&dir);
+    }
+}
+
+/// Moves a song to the Recycle Bin (so it can be restored), only if it's
+/// a music file inside the Music Folder. Used by Find Duplicates.
+pub fn recycle_song(folder: &Path, song: &Path) -> Result<(), String> {
+    let root = folder.canonicalize().map_err(|_| "The Music Folder wasn't found.".to_string())?;
+    let file = song.canonicalize().map_err(|_| "That song file wasn't found.".to_string())?;
+    if !file.starts_with(&root) || !is_audio(&file) || !file.is_file() {
+        return Err("Petal only removes music files inside your Music Folder.".into());
+    }
+    trash::delete(&file).map_err(|e| format!("Couldn't move it to the Recycle Bin: {e}"))
+}
+
+#[tauri::command]
+pub async fn move_to_recycle_bin(folder: String, path: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || recycle_song(Path::new(&folder), Path::new(&path)))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[cfg(test)]
+mod recycle_tests {
+    use super::*;
+
+    #[test]
+    fn only_songs_inside_the_music_folder() {
+        let base = std::env::temp_dir().join(format!("petal-recycle-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let music = base.join("Music");
+        fs::create_dir_all(music.join("Album")).unwrap();
+        let song = music.join("Album").join("twice.mp3");
+        fs::write(&song, "x").unwrap();
+        let notes = music.join("notes.txt");
+        fs::write(&notes, "x").unwrap();
+        let outside = base.join("outside.mp3");
+        fs::write(&outside, "x").unwrap();
+
+        assert!(recycle_song(&music, &notes).is_err());
+        assert!(recycle_song(&music, &outside).is_err());
+        // "Music/../outside.mp3" is still outside.
+        assert!(recycle_song(&music, &music.join("..").join("outside.mp3")).is_err());
+        assert!(notes.exists() && outside.exists());
+
+        recycle_song(&music, &song).unwrap();
+        assert!(!song.exists());
+        let _ = fs::remove_dir_all(&base);
     }
 }

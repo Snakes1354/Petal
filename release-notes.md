@@ -1,6 +1,14 @@
 Petal now updates itself (this is the first version installed that way). From this version on, new versions download quietly and install when you're not using Petal (or when you quit it). You can turn this off in Settings → Updates.
 
-New in this version:
+New in 0.5.0:
+- Petal Wrapped (button on the Stats page): your year in Petal, one card at a time: listening time, top song, top artists, top album, busiest month and more. Use the arrow keys, swipe, or press Next
+- Equalizer (Settings → Playback): five sliders and presets (Bass boost, Vocal, Rock, Pop, Treble boost, Late night) for songs from My Files
+- Visualizer (button at the top of Now Playing): moving bars that follow the music of songs from My Files
+- Petal notices new songs by itself: add, change or remove songs in your Music Folder and the list updates on its own (Settings → Music Folder and covers to turn it off)
+- Edit song details (right-click a song → Edit details…): fix the title, artist, album, track number or cover picture. The rest of the file is kept as it was
+- Find duplicates (My Files → Duplicates): songs saved more than once, with the best-quality copy marked. Move extra copies to the Recycle Bin, or mark them "not duplicates"
+
+Also new since the last version:
 - Queue page (button in the player bar): see what plays next, drag songs into a new order, move them with the arrows, remove them, or clear everything after the current song
 - Crossfade (Settings → Playback): songs from My Files fade into each other, from 1 to 12 seconds
 - Lyrics on Now Playing (button at the top right): lines light up as they're sung and you can click one to jump there. Reads a .lrc file with the same name next to the song, or lyrics saved inside the file

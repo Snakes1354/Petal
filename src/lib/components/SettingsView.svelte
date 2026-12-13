@@ -11,6 +11,7 @@
   import { cleanSettings, cleanGames } from "$lib/state.svelte";
   import { applyShortcuts, setCloseToTray, setStartWithWindows } from "$lib/system";
   import { covers } from "$lib/covers.svelte";
+  import { EQ_BAND_NAMES, EQ_MAX_DB, EQ_PRESETS } from "$lib/audiograph";
   import { validAppId } from "$lib/discord.svelte";
   import { openUrl } from "@tauri-apps/plugin-opener";
   import {
@@ -448,6 +449,30 @@
         <button class="pill" disabled={app.settings.playbackSpeed === 1} onclick={() => set("playbackSpeed", 1)}>Normal</button>
       </div>
     </div>
+    <div class="row">
+      <span>Equalizer <small class="muted">more or less bass, middle and treble. For My Files songs; for Spotify, use the equalizer in the Spotify app's settings</small></span>
+      <input type="checkbox" class="toggle" aria-label="Equalizer" checked={app.settings.eqOn} onchange={(e) => set("eqOn", e.currentTarget.checked)} />
+    </div>
+    {#if app.settings.eqOn}
+      <div class="eq">
+        <div class="choices presets" role="group" aria-label="Equalizer presets">
+          {#each Object.entries(EQ_PRESETS) as [id, p]}
+            <button class="pill" class:primary={app.settings.eqPreset === id} aria-pressed={app.settings.eqPreset === id} onclick={() => { set("eqGains", [...p.gains]); set("eqPreset", id); }}>{p.name}</button>
+          {/each}
+          {#if app.settings.eqPreset === "custom"}<span class="pill primary custom-pill">Your own</span>{/if}
+        </div>
+        <div class="bands">
+          {#each EQ_BAND_NAMES as name, i}
+            <label class="band">
+              <small class="db">{app.settings.eqGains[i] > 0 ? "+" : ""}{app.settings.eqGains[i]} dB</small>
+              <input type="range" class="vertical" aria-label="{name} band" min={-EQ_MAX_DB} max={EQ_MAX_DB} step="1" value={app.settings.eqGains[i]} oninput={(e) => { const g = [...app.settings.eqGains]; g[i] = +e.currentTarget.value; set("eqGains", g); set("eqPreset", "custom"); }} />
+              <small class="muted">{name}</small>
+            </label>
+          {/each}
+        </div>
+        <p class="muted note">Left is bass, right is treble. Petal turns the sound down a little when you boost, so loud songs don't crackle.</p>
+      </div>
+    {/if}
   </section>
 
   <section class="glass-pane" id="settings-spotify">
@@ -506,6 +531,10 @@
       </div>
     </div>
     <p class="muted note">Plays MP3, FLAC, M4A, WAV, OGG and Opus files, including those in folders inside it.</p>
+    <div class="row">
+      <span>Notice new songs by itself <small class="muted">songs you add, remove or rename in the folder show up in Petal within a few seconds, without "Re-read folder"</small></span>
+      <input type="checkbox" class="toggle" aria-label="Notice new songs by itself" checked={app.settings.watchFolder} onchange={(e) => set("watchFolder", e.currentTarget.checked)} />
+    </div>
     <div class="row">
       <span>Find missing covers online <small class="muted">albums with no cover picture get one from MusicBrainz, a free music database. This sends album and artist names (nothing else) to musicbrainz.org and coverartarchive.org. Your music files aren't changed</small></span>
       <input type="checkbox" class="toggle" aria-label="Find missing covers online" checked={app.settings.findCoversOnline} onchange={(e) => { set("findCoversOnline", e.currentTarget.checked); if (e.currentTarget.checked) covers.findNow(); }} />
@@ -865,6 +894,41 @@
   }
   .text {
     outline: none;
+  }
+  .eq {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 4px 0 8px;
+  }
+  .presets {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  .custom-pill {
+    cursor: default;
+  }
+  .bands {
+    display: flex;
+    gap: 8px;
+    justify-content: space-around;
+    max-width: 520px;
+  }
+  .band {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-width: 64px;
+  }
+  .band .db {
+    font-variant-numeric: tabular-nums;
+  }
+  .vertical {
+    writing-mode: vertical-lr;
+    direction: rtl;
+    height: 130px;
+    width: 28px;
   }
   .steps {
     margin: 4px 0 8px;

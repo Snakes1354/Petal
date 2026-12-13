@@ -106,6 +106,14 @@ export interface Settings {
   playbackSpeed: number;
   /** Show lyrics on Now Playing when the song has them. */
   showLyrics: boolean;
+  /** The Equalizer (for Local Files). */
+  eqOn: boolean;
+  /** Which preset is picked, or "custom". */
+  eqPreset: string;
+  /** Each band's boost or cut in dB, -12 to 12. */
+  eqGains: number[];
+  /** Moving bars on Now Playing that follow the music (Local Files). */
+  showVisualizer: boolean;
 
   // ---- Startup and window ----
   startPage: StartPage;
@@ -120,6 +128,8 @@ export interface Settings {
   autoInstallUpdates: boolean;
   /** Look up covers for albums that have none, on MusicBrainz (sends album and artist names there). */
   findCoversOnline: boolean;
+  /** Notice new, removed or changed songs in the Music Folder by itself. */
+  watchFolder: boolean;
   /** Show what's playing on the user's Discord profile. */
   discordStatus: boolean;
   /** The Application ID of the user's own Discord app (its name is what Discord shows). Not a secret. */
@@ -138,6 +148,8 @@ export interface SavedData {
   filePlaylists: FilePlaylist[];
   /** Most recent first. */
   recentlyPlayed: string[];
+  /** Groups the user said aren't duplicates (Find Duplicates), by their key. */
+  notDuplicates: string[];
 }
 
 /** Where the user left off, restored when Petal opens. */
@@ -162,7 +174,7 @@ export type View =
   | { kind: "spPlaylist"; id: string }
   | { kind: "spAlbum"; id: string }
   | { kind: "spArtist"; id: string }
-  | { kind: "files"; list: "songs" | "artists" | "albums" | "liked" }
+  | { kind: "files"; list: "songs" | "artists" | "albums" | "liked" | "duplicates" }
   | { kind: "artist"; name: string }
   | { kind: "album"; name: string; artist: string }
   | { kind: "playlist"; id: string }
@@ -296,6 +308,10 @@ export const DEFAULT_SETTINGS: Settings = {
   crossfadeSecs: 0,
   playbackSpeed: 1,
   showLyrics: false,
+  eqOn: false,
+  eqPreset: "flat",
+  eqGains: [0, 0, 0, 0, 0],
+  showVisualizer: false,
 
   startPage: "last",
   showGreeting: true,
@@ -304,6 +320,7 @@ export const DEFAULT_SETTINGS: Settings = {
   checkForUpdates: true,
   autoInstallUpdates: true,
   findCoversOnline: false,
+  watchFolder: true,
   discordStatus: false,
   discordAppId: "",
 };
@@ -345,7 +362,7 @@ export const LOOK_KEYS = [
   "showGreeting",
 ] as const satisfies readonly (keyof Settings)[];
 
-export const DEFAULT_DATA: SavedData = { likedFiles: [], filePlaylists: [], recentlyPlayed: [] };
+export const DEFAULT_DATA: SavedData = { likedFiles: [], filePlaylists: [], recentlyPlayed: [], notDuplicates: [] };
 
 export const DEFAULT_SESSION: Session = {
   view: { kind: "home" },

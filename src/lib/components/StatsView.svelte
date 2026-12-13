@@ -1,5 +1,6 @@
 <script lang="ts">
   import Cover from "./Cover.svelte";
+  import Wrapped from "./Wrapped.svelte";
   import { stats, formatListening, type Range, type Ranked } from "$lib/stats.svelte";
 
   const RANGES: { id: Range; name: string }[] = [
@@ -8,6 +9,8 @@
     { id: "all", name: "All time" },
   ];
   let range = $state<Range>("week");
+  let showWrapped = $state(false);
+  const wrapYear = $derived(stats.years()[0]);
   const s = $derived(stats.summary(range));
   const empty = $derived(s.secs < 1);
 
@@ -71,6 +74,9 @@
 <div class="page">
   <div class="head">
     <h1>Stats</h1>
+    {#if wrapYear}
+      <button class="pill primary wrap-btn" onclick={() => (showWrapped = true)}>Your {wrapYear} in Petal</button>
+    {/if}
     <div class="ranges" role="group" aria-label="Time range">
       {#each RANGES as r}
         <button class="pill" class:primary={range === r.id} aria-pressed={range === r.id} onclick={() => (range = r.id)}>{r.name}</button>
@@ -158,6 +164,8 @@
     </div>
   {/if}
 
+  {#if showWrapped}<Wrapped onclose={() => (showWrapped = false)} />{/if}
+
   <p class="muted small foot">
     Counts music played through Petal, from My Files and Spotify. Kept only on this PC.
     <button class="link" onclick={confirmClear}>Clear listening stats</button>
@@ -177,6 +185,9 @@
     justify-content: space-between;
     gap: 16px;
     flex-wrap: wrap;
+  }
+  .wrap-btn {
+    margin-right: auto;
   }
   .ranges {
     display: flex;

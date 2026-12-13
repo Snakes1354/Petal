@@ -5,11 +5,11 @@ A personal, customizable music app for Windows that plays Spotify Premium music 
 ## Sources
 
 **Spotify Song**:
-A song played through the user's Spotify Premium account. Counts toward Spotify Wrapped.
+A song played through the user's Spotify Premium account. Counts toward Spotify Wrapped (and toward Petal Wrapped when Petal started it).
 _Avoid_: Online song, stream
 
 **Local File**:
-A music file (MP3, FLAC, M4A, WAV, OGG, Opus) stored in the Music Folder on the user's PC. Never counts toward Wrapped.
+A music file (MP3, FLAC, M4A, WAV, OGG, Opus) stored in the Music Folder on the user's PC. Never counts toward Spotify Wrapped; does count toward Petal Wrapped.
 _Avoid_: My song, offline song, download
 
 A Local File and a Spotify Song are never treated as the same song, even when they are the same recording.
@@ -38,8 +38,16 @@ Petal's own list of saved Local Files, kept only on the PC.
 _Avoid_: Favourites, liked songs (for files)
 
 **Music Folder**:
-The one folder on the PC that Petal reads Local Files from; the user can change it.
+The one folder on the PC that Petal reads Local Files from; the user can change it. Petal notices songs added to it, changed or taken out while it runs, unless the user turns that off.
 _Avoid_: Library folder
+
+**Song Details**:
+The title, artist, album, track number and Cover Art saved inside a Local File. The user can change them in Petal; that changes the file itself, and everything else saved in the file stays as it was.
+_Avoid_: Tags, metadata, ID3 (in anything the user reads)
+
+**Duplicate**:
+Two or more Local Files that are the same song: same title and artist (ignoring capitals, accents and punctuation) and about the same length. The user can mark a group as "not duplicates", and moving a copy away sends it to the Recycle Bin, never deletes it outright.
+_Avoid_: Copy (for the group), double
 
 ## Pictures
 
@@ -88,6 +96,14 @@ _Avoid_: Blend, gapless
 How fast Local Files play, from 0.5× to 2× (1× is normal), set in Settings. The pitch stays the same. Spotify Songs always play at normal speed.
 _Avoid_: Tempo, rate, pitch
 
+**Equalizer**:
+Five sliders that make low, middle and high sounds of Local Files louder or quieter, set by hand or from a Preset (such as Bass boost). Off by default. Spotify Songs are not changed by it.
+_Avoid_: EQ (in anything the user reads), sound effects
+
+**Visualizer**:
+Moving bars at the bottom of the Now Playing View that follow the music of the playing Local File. Off by default.
+_Avoid_: Spectrum, waveform
+
 **Lyrics**:
 The words of the playing song, shown on the Now Playing View. Synced Lyrics carry a time for each line, so the line being sung lights up; plain lyrics are shown as text.
 _Avoid_: Subtitles, karaoke
@@ -99,6 +115,10 @@ _Avoid_: Rich presence, activity
 **Listening Stats**:
 How long the user listened each day and which songs, artists and albums they played most, kept only on the user's PC.
 _Avoid_: History, analytics, Wrapped
+
+**Petal Wrapped**:
+A look back at one calendar year of Listening Stats, shown one card at a time: listening time, top song, top artists, top album, busiest month and how many different songs. For the current year it covers the year so far. Not the same as Spotify Wrapped, which Spotify makes from Spotify Songs only.
+_Avoid_: Wrapped (alone), recap, year in review
 
 **Play**:
 One counted listen of a song in Listening Stats: it counts once the song has played for 30 seconds (or half of it, for very short songs).

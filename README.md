@@ -4,7 +4,7 @@ A light, customizable music player for Windows. It plays your Spotify Premium mu
 
 ## What works now
 
-- **Spotify:** your Home (recently played, top artists, playlists), Spotify Playlists, Liked Songs (♥), search, albums and artists. Make new playlists and add or remove songs. Music plays through the Spotify App on your PC, which Petal keeps hidden, so it counts toward your Wrapped. Use "Play on another device" to move it to your phone or a speaker. Needs Spotify Premium.
+- **Spotify:** your Home (recently played, top artists, playlists), Spotify Playlists, Liked Songs (♥), search, albums and artists. Make new playlists and add or remove songs. Music plays through the Spotify App on your PC, which Petal keeps hidden, so it counts toward your Spotify Wrapped. Use "Play on another device" to move it to your phone or a speaker. Needs Spotify Premium.
 - **My Files:** plays MP3, FLAC, M4A, WAV, OGG and Opus from your Music Folder, with real Cover Art (from inside the file, or a `cover.jpg` / `folder.jpg` next to it)
 - Browse by Songs, Artists and Albums, with search
 - **Liked Files** (♥) and **File Playlists** (+ in the sidebar)
@@ -16,6 +16,12 @@ A light, customizable music player for Windows. It plays your Spotify Premium mu
 - **Find missing covers** (off until you turn it on): albums with no Cover Art get one from MusicBrainz and the Cover Art Archive. Only album and artist names are sent; your files aren't changed
 - **Discord status:** your Discord profile shows "Listening to" the song playing (Settings → Discord walks you through the one-time setup)
 - **Stats:** listening time per day and your top songs, artists and albums, kept only on your PC
+- **Petal Wrapped:** your year in Petal, one card at a time (top song, top artists, top album, busiest month and more), from the Stats page
+- **Equalizer** (Settings → Playback): five sliders and ready-made presets like Bass boost, Vocal and Late night, for songs from My Files
+- **Visualizer:** moving bars on Now Playing that follow the music of songs from My Files (button at the top)
+- **Notices new songs by itself:** songs you add to, change in or take out of your Music Folder show up without pressing Refresh
+- **Edit song details:** fix a song's title, artist, album, track number or cover picture (right-click a song → Edit details…). Everything else saved in the file is kept
+- **Find duplicates** (My Files → Duplicates): songs saved more than once, with the best-quality copy marked; play, show in folder, or move a copy to the Recycle Bin
 - **Mini-Player:** a small always-on-top bar (button at the top right)
 - **Make it yours (Settings):** themes (Midnight, Light, OLED Black, Neon, or your own colours), any accent colour, font, size, sharp or round corners, card size, compact mode, Glass mode (see-through frosted panels in a colour you pick, with a tick box to turn it on or off), background picture with blur and dimness; reorder or hide sidebar items, shrink it to icons, or put it on the right; player bar at the bottom or top; three Now Playing layouts (side by side, centred, big cover); pick the player bar buttons and song list columns; one or double click to play; Now Playing background; which page Petal opens on; greeting with your name; what the close button does. Save your whole setup to a file and load it on another PC.
 - **Light on your PC:** small cached copies of Cover Art, a fast first scan, an Effects switch to turn off blur and animations, and barely any work while music plays or Petal sits in the tray, even with a huge library
