@@ -12,6 +12,8 @@ A light, customizable music player for Windows. It plays your Spotify Premium mu
 - **Now Playing view** with a big Cover Art and the queue, and **lyrics** that light up line by line (from a `.lrc` file next to the song, or lyrics saved inside it); click a line to jump there
 - **Queue page:** see what plays next, drag to reorder, remove songs or clear the rest
 - **Crossfade:** songs from My Files fade into each other (0 to 12 seconds, Settings → Playback)
+- **Gapless albums:** songs of one album played in order follow each other with no silence (and no Crossfade), so live albums and mixes flow
+- **Playback speed:** 0.5× to 2× for songs from My Files, with the same pitch (the 1× button in the player bar)
 - **Find missing covers** (off until you turn it on): albums with no Cover Art get one from MusicBrainz and the Cover Art Archive. Only album and artist names are sent; your files aren't changed
 - **Discord status:** your Discord profile shows "Listening to" the song playing (Settings → Discord walks you through the one-time setup)
 - **Stats:** listening time per day and your top songs, artists and albums, kept only on your PC

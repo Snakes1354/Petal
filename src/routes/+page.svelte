@@ -52,6 +52,9 @@
     if (app.settings.eqOn || audioGraph.built) audioGraph.setEq(app.settings.eqOn, gains);
   });
 
+  // Playback speed follows Settings.
+  $effect(() => player.setSpeed(app.settings.speed));
+
   // The look goes on the page as colour and size names every part uses.
   $effect(() => applyLook(app.settings));
   $effect(() => {

@@ -23,6 +23,8 @@
     NOW_PLAYING_LAYOUTS,
     SIDEBAR_NAMES,
     PLAYER_BUTTON_NAMES,
+    SPEEDS,
+    speedLabel,
     SONG_COLUMN_NAMES,
     type ShortcutAction,
     type PlayerButtonId,
@@ -439,6 +441,18 @@
         <small class="muted">Off</small>
         <input type="range" aria-label="Crossfade seconds" min="0" max="12" step="1" value={app.settings.crossfadeSecs} oninput={(e) => set("crossfadeSecs", +e.currentTarget.value)} />
         <small class="muted crossfade-secs">{app.settings.crossfadeSecs}s</small>
+      </div>
+    </div>
+    <div class="row">
+      <span>Gapless albums <small class="muted">songs of one album played in order follow each other with no silence and no Crossfade, so live albums and mixes flow as they should. For My Files songs</small></span>
+      <input type="checkbox" class="toggle" aria-label="Gapless albums" checked={app.settings.gapless} onchange={(e) => set("gapless", e.currentTarget.checked)} />
+    </div>
+    <div class="row">
+      <span>Playback speed <small class="muted">slower or faster, with the same pitch. For My Files songs</small></span>
+      <div class="choices" role="group" aria-label="Playback speed">
+        {#each SPEEDS as rate}
+          <button class="pill" class:primary={app.settings.speed === rate} aria-pressed={app.settings.speed === rate} onclick={() => set("speed", rate)}>{speedLabel(rate)}</button>
+        {/each}
       </div>
     </div>
     <div class="row">

@@ -19,7 +19,7 @@ export type CardSize = "small" | "medium" | "large";
 export type NowPlayingBackground = "cover" | "accent" | "plain";
 export type StartPage = "last" | "home" | "spotify" | "files";
 export type SidebarItemId = "home" | "spotify" | "files" | "stats" | "filePlaylists";
-export type PlayerButtonId = "shuffle" | "repeat" | "like" | "source" | "devices" | "queue" | "nowPlaying" | "volume";
+export type PlayerButtonId = "shuffle" | "repeat" | "like" | "source" | "devices" | "queue" | "nowPlaying" | "speed" | "volume";
 export type SongColumnId = "number" | "cover" | "album" | "time";
 export type HomeSectionId = "recent" | "albums" | "artists" | "liked" | "spRecent" | "spTopArtists" | "spPlaylists";
 export type ShortcutAction = "playPause" | "next" | "previous" | "volumeUp" | "volumeDown";
@@ -102,6 +102,10 @@ export interface Settings {
   showNextUp: boolean;
   /** Seconds one Local File fades into the next: 0 (off) to 12. */
   crossfadeSecs: number;
+  /** Songs of an album that carry on into each other play with no gap between them. */
+  gapless: boolean;
+  /** How fast songs from My Files play: 0.5 to 2 (1 is normal). */
+  speed: number;
   /** Show lyrics on Now Playing when the song has them. */
   showLyrics: boolean;
   /** The Equalizer (for Local Files). */
@@ -209,6 +213,14 @@ export const SIDEBAR_NAMES: Record<SidebarItemId, string> = {
   filePlaylists: "File Playlists",
 };
 
+/** The playback speeds to pick from. */
+export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as const;
+
+/** "1×", "1.25×" */
+export function speedLabel(rate: number): string {
+  return `${rate}×`;
+}
+
 export const PLAYER_BUTTON_NAMES: Record<PlayerButtonId, string> = {
   shuffle: "Shuffle",
   repeat: "Repeat",
@@ -217,6 +229,7 @@ export const PLAYER_BUTTON_NAMES: Record<PlayerButtonId, string> = {
   devices: "Play on another device",
   queue: "Queue",
   nowPlaying: "Now Playing",
+  speed: "Playback speed",
   volume: "Volume",
 };
 
@@ -295,7 +308,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sidebarCollapsed: false,
   sidebarSide: "left",
   playerBarAt: "bottom",
-  playerButtons: { shuffle: true, repeat: true, like: true, source: true, devices: true, queue: true, nowPlaying: true, volume: true },
+  playerButtons: { shuffle: true, repeat: true, like: true, source: true, devices: true, queue: true, nowPlaying: true, speed: true, volume: true },
   songColumns: { number: true, cover: true, album: true, time: true },
 
   doubleClickToPlay: false,
@@ -304,6 +317,8 @@ export const DEFAULT_SETTINGS: Settings = {
   nowPlayingLayout: "side",
   showNextUp: true,
   crossfadeSecs: 0,
+  gapless: true,
+  speed: 1,
   showLyrics: false,
   eqOn: false,
   eqPreset: "flat",

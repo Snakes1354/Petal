@@ -7,6 +7,7 @@ import {
   CARD_SIZES,
   FONTS,
   ROUNDNESS,
+  SPEEDS,
   THEMES,
   DEFAULT_DATA,
   DEFAULT_SESSION,
@@ -58,6 +59,9 @@ export function cleanSettings(loaded: unknown): Settings {
   s.backgroundBlur = num(s.backgroundBlur, 0, 40, d.backgroundBlur);
   s.glassFrost = num(s.glassFrost, 0, 40, d.glassFrost);
   s.backgroundDim = num(s.backgroundDim, 0, 0.9, d.backgroundDim);
+  // The speed is always one of the choices offered (the nearest one).
+  const speed = num(s.speed, 0.5, 2, d.speed);
+  s.speed = SPEEDS.reduce<number>((best, r) => (Math.abs(r - speed) < Math.abs(best - speed) ? r : best), 1);
   s.crossfadeSecs = Math.round(num(s.crossfadeSecs, 0, 12, d.crossfadeSecs));
   s.eqGains = Array.from({ length: 5 }, (_, i) => Math.round(num(Array.isArray(s.eqGains) ? s.eqGains[i] : 0, -12, 12, 0)));
   if (typeof s.eqPreset !== "string" || (s.eqPreset !== "custom" && !(s.eqPreset in EQ_PRESETS))) s.eqPreset = "custom";
@@ -77,7 +81,7 @@ export function cleanSettings(loaded: unknown): Settings {
   for (const k of Object.keys(d.customColours) as (keyof Settings["customColours"])[]) {
     s.customColours[k] = colour(s.customColours[k], d.customColours[k]);
   }
-  for (const k of ["compact", "effects", "glass", "sidebarCollapsed", "doubleClickToPlay", "showNextUp", "showLyrics", "eqOn", "showVisualizer", "showGreeting", "closeToTray", "checkForUpdates", "autoInstallUpdates", "findCoversOnline", "watchFolder", "discordStatus", "autoRest", "hideSpotifyApp"] as const) {
+  for (const k of ["compact", "effects", "glass", "sidebarCollapsed", "doubleClickToPlay", "showNextUp", "gapless", "showLyrics", "eqOn", "showVisualizer", "showGreeting", "closeToTray", "checkForUpdates", "autoInstallUpdates", "findCoversOnline", "watchFolder", "discordStatus", "autoRest", "hideSpotifyApp"] as const) {
     if (typeof s[k] !== "boolean") s[k] = d[k];
   }
   s.restGames = cleanGames(s.restGames);

@@ -1,5 +1,9 @@
 Petal now updates itself (this is the first version installed that way). From this version on, new versions download quietly and install in the background when you're not using Petal (or when you quit it), with no installer window popping up. You can turn this off in Settings → Updates.
 
+New in 0.6.0:
+- Gapless albums (on by default, Settings → Playback): songs of one album played in order follow each other with no silence and no Crossfade, so live albums and mixes flow as they should
+- Playback speed: play songs from My Files slower or faster (0.5× to 2×) with the same pitch. Pick it with the new 1× button in the player bar, or in Settings → Playback
+
 New in 0.5.0:
 - Petal Wrapped (button on the Stats page): your year in Petal, one card at a time: listening time, top song, top artists, top album, busiest month and more. Use the arrow keys, swipe, or press Next
 - Equalizer (Settings → Playback): five sliders and presets (Bass boost, Vocal, Rock, Pop, Treble boost, Late night) for songs from My Files

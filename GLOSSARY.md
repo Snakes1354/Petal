@@ -92,6 +92,14 @@ _Avoid_: Up next (for the whole list), playlist
 The end of one Local File fading out while the next fades in, for a length the user picks (off by default).
 _Avoid_: Blend, gapless
 
+**Gapless**:
+Songs of one album, played in order, following each other with no silence between them and no Crossfade, so an album that runs on from song to song sounds unbroken. On by default; for Local Files only.
+_Avoid_: Seamless, no-gap
+
+**Playback Speed**:
+How fast Local Files play, from half to double speed, with the pitch unchanged. Spotify Songs always play at normal speed.
+_Avoid_: Tempo, rate
+
 **Equalizer**:
 Five sliders that make low, middle and high sounds of Local Files louder or quieter, set by hand or from a Preset (such as Bass boost). Off by default. Spotify Songs are not changed by it.
 _Avoid_: EQ (in anything the user reads), sound effects

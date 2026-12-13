@@ -1,7 +1,8 @@
 // Plays Local Files, keeps the queue, and reports to Windows' media
 // overlay so media keys work. There are two <audio> elements so one song
-// can fade into the next (Crossfade); only the "active" one is in charge,
-// and events from the other are ignored.
+// can fade into the next (Crossfade), or wait, loaded and ready, to follow
+// the current song with no gap (Gapless albums). Only the "active" one is in
+// charge, and events from the other are ignored.
 
 import { invoke } from "@tauri-apps/api/core";
 import { app, audioUrl, coverUrl } from "./state.svelte";
@@ -26,6 +27,10 @@ class Player {
   }
   /** While Crossfade runs: the song fading out, and the timer moving the volumes. */
   private fade: { from: HTMLAudioElement; timer: ReturnType<typeof setInterval> } | null = null;
+  /** Gapless: the next song, already loaded on the other element, and the timer that starts it. */
+  private gap: { el: HTMLAudioElement; index: number; path: string; timer: ReturnType<typeof setTimeout> | null } | null = null;
+  /** How fast songs play (1 = normal), the pitch kept as it is. */
+  private speed = 1;
   /** The queue in the order the user chose, kept so shuffle can be undone. */
   private ordered: string[] = [];
   /** After playing one searched song: Shuffle picks from the whole library instead of the queue. */
@@ -56,6 +61,7 @@ class Player {
   constructor() {
     for (const el of this.els) {
       el.preload = "auto";
+      el.preservesPitch = true;
       audioGraph.register(el);
       const mine = () => el === this.audio;
       el.addEventListener("play", () => {
@@ -79,6 +85,7 @@ class Player {
           if (Math.floor(t) !== Math.floor(this.position) || Math.abs(t - this.position) > 1) this.position = t;
         }
         if (Date.now() - this.lastSessionSave > 15_000) this.saveSession();
+        this.maybeGapless(el);
         this.maybeCrossfade(el);
       });
       el.addEventListener("ended", () => mine() && this.onEnded());
@@ -122,6 +129,7 @@ class Player {
    * since the file changes underneath it.
    */
   async whileEditing<T>(path: string, work: () => Promise<T>): Promise<T> {
+    if (this.gap?.path === path) this.dropGap();
     if (this.queue[this.index] !== path) return work();
     const at = this.audio.currentTime;
     const wasPlaying = this.playing;
@@ -141,6 +149,7 @@ class Player {
     const file = path ? app.byPath.get(path) : undefined;
     if (!file) return;
     this.stopFade();
+    this.dropGap();
     this.index = i;
     this.position = startAt;
     this.duration = file.durationSecs;
@@ -247,6 +256,7 @@ class Player {
   }
   pause() {
     this.stopFade();
+    this.dropGap();
     this.audio.pause();
   }
   toggle() {
@@ -271,7 +281,9 @@ class Player {
   }
 
   private onEnded() {
-    if (this.repeat === "one") {
+    // The gapless timer came too late: start the waiting song right away.
+    if (this.gap) this.startGapless();
+    else if (this.repeat === "one") {
       this.seek(0);
       this.audio.play().catch(() => {});
     } else {
@@ -294,10 +306,14 @@ class Player {
     if (secs <= 0 || this.fade || el.paused) return;
     const left = el.duration - el.currentTime;
     // Very short songs, and songs whose length isn't known yet, just play out.
-    if (!Number.isFinite(left) || left > secs || el.duration < secs * 2 + 1) return;
+    // At a faster or slower speed, the time left in real seconds changes.
+    const realLeft = left / this.speed;
+    if (!Number.isFinite(realLeft) || realLeft > secs || el.duration / this.speed < secs * 2 + 1) return;
     const n = this.nextIndex();
     const file = n >= 0 ? app.byPath.get(this.queue[n]) : undefined;
-    if (!file) return;
+    // An album that flows on plays gapless instead.
+    if (!file || this.flowsInto(n)) return;
+    this.dropGap();
 
     const from = el;
     const to = this.els[1 - this.active];
@@ -313,7 +329,7 @@ class Player {
     this.saveSession();
 
     const started = Date.now();
-    const length = Math.max(0.5, left) * 1000;
+    const length = Math.max(0.5, realLeft) * 1000;
     const timer = setInterval(() => {
       const t = Math.min(1, (Date.now() - started) / length);
       // Equal-power curves keep the loudness even through the middle of the fade.
@@ -334,8 +350,117 @@ class Player {
     this.audio.volume = this.volume;
   }
 
+  // ---- Gapless albums ----
+
+  /** Whether the song at `n` carries on the same album right after this one, so no gap should come between them. */
+  private flowsInto(n: number): boolean {
+    if (!app.settings.gapless || n < 0 || n === this.index) return false;
+    const a = app.byPath.get(this.queue[this.index]);
+    const b = app.byPath.get(this.queue[n]);
+    if (!a || !b || !a.album.trim() || a.album.trim().toLowerCase() !== b.album.trim().toLowerCase()) return false;
+    if (a.trackNumber && b.trackNumber) return b.trackNumber === a.trackNumber + 1;
+    return n === this.index + 1;
+  }
+
+  /** Near the end of a song that flows into the next: loads the next one early, then starts it the moment this one ends. */
+  private maybeGapless(el: HTMLAudioElement) {
+    if (el.paused || this.fade) return;
+    const n = this.nextIndex();
+    if (!this.flowsInto(n)) {
+      if (this.gap) this.dropGap();
+      return;
+    }
+    const left = (el.duration - el.currentTime) / this.speed;
+    if (!Number.isFinite(left) || left > 10) return;
+    const path = this.queue[n];
+    if (!this.gap || this.gap.index !== n || this.gap.path !== path) {
+      this.dropGap();
+      const next = this.els[1 - this.active];
+      next.src = audioUrl(path);
+      next.volume = this.volume;
+      next.playbackRate = this.speed;
+      this.gap = { el: next, index: n, path, timer: null };
+    }
+    if (left < 1.5 && !this.gap.timer) this.waitForEnd();
+  }
+
+  /** Checks the time left more and more often, and starts the next song just as this one runs out. */
+  private waitForEnd() {
+    const g = this.gap;
+    if (!g) return;
+    const el = this.audio;
+    const left = ((el.duration - el.currentTime) / this.speed) * 1000;
+    // A few milliseconds early: starting a song takes that long.
+    if (left <= 25) {
+      g.timer = null;
+      this.startGapless();
+      return;
+    }
+    g.timer = setTimeout(() => this.waitForEnd(), Math.min(left - 25, Math.max(5, (left - 25) / 2)));
+  }
+
+  /** Switches to the waiting song. */
+  private startGapless() {
+    const g = this.gap;
+    this.gap = null;
+    if (!g) return;
+    if (g.timer) clearTimeout(g.timer);
+    // The queue changed while it waited: carry on the normal way.
+    if (this.queue[g.index] !== g.path || g.index !== this.nextIndex()) {
+      g.el.removeAttribute("src");
+      return this.next();
+    }
+    const file = app.byPath.get(g.path);
+    const from = this.audio;
+    this.active = 1 - this.active;
+    this.index = g.index;
+    this.position = 0;
+    this.duration = file?.durationSecs ?? 0;
+    g.el.volume = this.volume;
+    g.el.play().catch(() => {});
+    if (file) {
+      app.markPlayed(file.path);
+      this.updateMediaSession(file);
+    }
+    this.saveSession();
+    // The old song plays out its last few milliseconds, then lets go of the file.
+    setTimeout(() => {
+      if (from !== this.audio && !this.fade) {
+        from.pause();
+        from.removeAttribute("src");
+      }
+    }, 400);
+  }
+
+  /** Forgets the waiting song (after a skip, pause, seek or queue change). */
+  private dropGap() {
+    const g = this.gap;
+    if (!g) return;
+    this.gap = null;
+    if (g.timer) clearTimeout(g.timer);
+    if (g.el !== this.audio) {
+      g.el.pause();
+      g.el.removeAttribute("src");
+    }
+  }
+
+  /** Playback speed for songs from My Files, 0.5 to 2 (the pitch stays the same). */
+  setSpeed(rate: number) {
+    this.speed = Math.min(2, Math.max(0.5, rate || 1));
+    for (const el of this.els) {
+      el.defaultPlaybackRate = this.speed;
+      el.playbackRate = this.speed;
+    }
+    // The gapless timer was set for the old speed.
+    if (this.gap?.timer) {
+      clearTimeout(this.gap.timer);
+      this.gap.timer = null;
+    }
+  }
+
   seek(secs: number) {
     this.stopFade();
+    this.dropGap();
     this.audio.currentTime = Math.max(0, secs);
     this.position = this.audio.currentTime;
   }
@@ -374,6 +499,7 @@ class Player {
   /** Called when the Music Folder is re-read: drops files that are gone. */
   pruneMissing() {
     const current = this.queue[this.index];
+    if (this.gap && !app.byPath.has(this.gap.path)) this.dropGap();
     if (current && !app.byPath.has(current)) {
       this.stopFade();
       this.audio.pause();

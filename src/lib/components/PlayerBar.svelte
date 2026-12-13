@@ -3,6 +3,7 @@
   import Icon from "./Icon.svelte";
   import Cover from "./Cover.svelte";
   import DevicePicker from "./DevicePicker.svelte";
+  import SpeedPicker from "./SpeedPicker.svelte";
   import { app, formatTime } from "$lib/state.svelte";
   import { player } from "$lib/player.svelte";
   import { spotify } from "$lib/spotify.svelte";
@@ -78,6 +79,7 @@
       <span class="tag" title={now.deviceName ? `Playing on ${now.deviceName}` : ""}>{now.source === "spotify" ? "Spotify" : "Local File"}</span>
     {/if}
     {#if show.devices && controls.source === "spotify" && spotify.connected}<DevicePicker />{/if}
+    {#if show.speed && controls.source === "local"}<SpeedPicker />{/if}
     {#if show.queue}<button class="icon-btn" class:on={app.view.kind === "queue"} aria-label="Queue" title="Queue" onclick={toggleQueue}><Icon name="queue" /></button>{/if}
     {#if show.nowPlaying}<button class="icon-btn" aria-label="Open Now Playing" title="Now Playing" onclick={() => (app.nowPlayingOpen = !app.nowPlayingOpen)}><Icon name="disc" /></button>{/if}
     {#if show.volume}
