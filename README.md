@@ -8,6 +8,7 @@ A light, customizable music player for Windows. It plays your Spotify Premium mu
 - **My Files:** plays MP3, FLAC, M4A, WAV, OGG and Opus from your Music Folder, with real Cover Art (from inside the file, or a `cover.jpg` / `folder.jpg` next to it)
 - Browse by Songs, Artists and Albums, with search
 - **Liked Files** (♥) and **File Playlists** (+ in the sidebar)
+- **Smart Playlists** (✦ in the sidebar): playlists that fill themselves from rules, like "played at least 3 times in the last 7 days", "never played" or "liked but not played in 60 days". Start from a ready-made one or make your own, pick the order and how many songs
 - **Home page** you can customize: show, hide and reorder sections
 - **Now Playing view** with a big Cover Art and the queue, and **lyrics** that light up line by line (from a `.lrc` file next to the song, or lyrics saved inside it); click a line to jump there
 - **Queue page:** see what plays next, drag to reorder, remove songs or clear the rest

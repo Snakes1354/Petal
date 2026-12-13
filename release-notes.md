@@ -1,5 +1,8 @@
 Petal now updates itself (this is the first version installed that way). From this version on, new versions download quietly and install in the background when you're not using Petal (or when you quit it), with no installer window popping up. You can turn this off in Settings → Updates.
 
+New in 0.7.0:
+- Smart Playlists (the ✦ button next to File Playlists in the sidebar): playlists that fill themselves from rules and keep up as you listen and add music. Start from a ready-made one (On repeat, Never played, Recently added, Forgotten favourites, Best quality) or make your own from artist, album, title, file type, liked, times played, last played, when added and length. Pick the order and, if you like, how many songs
+
 New in 0.6.0:
 - Gapless albums (on by default, Settings → Playback): songs of one album played in order follow each other with no silence and no Crossfade, so live albums and mixes flow as they should
 - Playback speed: play songs from My Files slower or faster (0.5× to 2×) with the same pitch. Pick it with the new 1× button in the player bar, or in Settings → Playback

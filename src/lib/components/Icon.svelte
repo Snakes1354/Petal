@@ -38,6 +38,7 @@
     stats: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     lyrics: '<path d="M4 6h16M4 11h16M4 16h10"/><circle cx="18" cy="18" r="2"/><path d="M20 18V12"/>',
     grip: '<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>',
+    sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
     wave: '<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 7v10M21 12h0"/>',
     image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',
     devices: '<rect x="3" y="4" width="13" height="10" rx="1"/><rect x="17" y="8" width="4" height="12" rx="1"/><path d="M7 20h6"/>',

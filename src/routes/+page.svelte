@@ -14,6 +14,8 @@
   import HomeView from "$lib/components/HomeView.svelte";
   import FilesView from "$lib/components/FilesView.svelte";
   import CollectionView from "$lib/components/CollectionView.svelte";
+  import SmartView from "$lib/components/SmartView.svelte";
+  import SmartEditor from "$lib/components/SmartEditor.svelte";
   import SpotifyView from "$lib/components/SpotifyView.svelte";
   import QueueView from "$lib/components/QueueView.svelte";
   import StatsView from "$lib/components/StatsView.svelte";
@@ -71,7 +73,7 @@
   });
 
   // Pages whose song list scrolls by itself (the page around it stays put).
-  const fixedViews = ["files", "artist", "album", "playlist", "spPlaylist", "spAlbum", "queue"];
+  const fixedViews = ["files", "artist", "album", "playlist", "smart", "spPlaylist", "spAlbum", "queue"];
 
   const background = $derived(
     app.settings.backgroundImage ? `url("${convertFileSrc(app.settings.backgroundImage)}")` : "none",
@@ -115,6 +117,10 @@
             <QueueView />
           {:else if app.view.kind === "stats"}
             <StatsView />
+          {:else if app.view.kind === "smart"}
+            {#key app.view.id}
+              <SmartView id={app.view.id} />
+            {/key}
           {:else}
             {#key app.view}
               <CollectionView view={app.view} />
@@ -123,6 +129,9 @@
         </div>
         {#if app.nowPlayingOpen}
           <NowPlaying />
+        {/if}
+        {#if app.smartEditor}
+          <SmartEditor id={app.smartEditor.id} onclose={() => (app.smartEditor = null)} />
         {/if}
         {#if app.editingPath}
           {#key app.editingPath}

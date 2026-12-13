@@ -3,6 +3,7 @@
 // through Petal. Kept only on this PC (stats.json), never sent anywhere.
 
 import { invoke } from "@tauri-apps/api/core";
+import { untrack } from "svelte";
 import { controls } from "./controls.svelte";
 
 /** A song's details, kept so the Stats page can show it even after it's gone from the library. */
@@ -26,6 +27,15 @@ export interface StatsFile {
 }
 
 export type Range = "week" | "month" | "all";
+
+/** One song's plays over different spans of time, and the last day it was played ("" if never). */
+export interface FilePlays {
+  week: number;
+  month: number;
+  year: number;
+  all: number;
+  last: string;
+}
 
 export interface Bar {
   /** Short label under the bar, e.g. "Mon" or "7" or "Dec". */
@@ -155,6 +165,45 @@ class Stats {
     this.version;
     const days = this.daysIn(range);
     return { ...this.totals(days), bars: this.bars(range, days) };
+  }
+
+  private perFileCache: { version: number; today: string; map: Map<string, FilePlays> } | null = null;
+
+  /**
+   * For Smart Playlists: each song from My Files (by path) with its plays in
+   * the last 7, 30 and 365 days and in all, and the last day it was played.
+   * Not live: it doesn't make a page update every time a second of music is
+   * counted. Pages that use it refresh it now and then themselves.
+   */
+  perFile(): Map<string, FilePlays> {
+    const v = untrack(() => this.version);
+    const today = dayKey(new Date());
+    if (this.perFileCache && this.perFileCache.version === v && this.perFileCache.today === today) return this.perFileCache.map;
+    const since = (days: number) => {
+      const d = new Date();
+      d.setHours(12, 0, 0, 0);
+      d.setDate(d.getDate() - (days - 1));
+      return dayKey(d);
+    };
+    const week = since(7);
+    const month = since(30);
+    const year = since(365);
+    const map = new Map<string, FilePlays>();
+    for (const [day, songs] of Object.entries(this.file.days)) {
+      for (const [key, [plays, secs]] of Object.entries(songs)) {
+        if (!key.startsWith("f:") || (plays < 1 && secs < 1)) continue;
+        const path = key.slice(2);
+        const r = map.get(path) ?? { week: 0, month: 0, year: 0, all: 0, last: "" };
+        r.all += plays;
+        if (day >= year) r.year += plays;
+        if (day >= month) r.month += plays;
+        if (day >= week) r.week += plays;
+        if (day > r.last) r.last = day;
+        map.set(path, r);
+      }
+    }
+    this.perFileCache = { version: v, today, map };
+    return map;
   }
 
   /** Years with any listening, newest first. */

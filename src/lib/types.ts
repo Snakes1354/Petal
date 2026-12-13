@@ -1,3 +1,5 @@
+import type { SmartPlaylist } from "./smart";
+
 // Shapes shared across the app. Names follow GLOSSARY.md.
 
 /** A music file in the Music Folder (see "Local File" in GLOSSARY.md). */
@@ -10,6 +12,8 @@ export interface LocalFile {
   durationSecs: number;
   format: string;
   modified: number;
+  /** When the file arrived in the Music Folder (seconds since 1970); 0 if not known. */
+  added?: number;
 }
 
 export type ThemeId = "midnight" | "light" | "oled" | "neon" | "custom";
@@ -148,6 +152,8 @@ export interface FilePlaylist {
 export interface SavedData {
   likedFiles: string[];
   filePlaylists: FilePlaylist[];
+  /** Playlists that fill themselves from rules. */
+  smartPlaylists: SmartPlaylist[];
   /** Most recent first. */
   recentlyPlayed: string[];
   /** Groups the user said aren't duplicates (Find Duplicates), by their key. */
@@ -180,6 +186,7 @@ export type View =
   | { kind: "artist"; name: string }
   | { kind: "album"; name: string; artist: string }
   | { kind: "playlist"; id: string }
+  | { kind: "smart"; id: string }
   | { kind: "settings" }
   | { kind: "queue" }
   | { kind: "stats" };
@@ -374,7 +381,7 @@ export const LOOK_KEYS = [
   "showGreeting",
 ] as const satisfies readonly (keyof Settings)[];
 
-export const DEFAULT_DATA: SavedData = { likedFiles: [], filePlaylists: [], recentlyPlayed: [], notDuplicates: [] };
+export const DEFAULT_DATA: SavedData = { likedFiles: [], filePlaylists: [], smartPlaylists: [], recentlyPlayed: [], notDuplicates: [] };
 
 export const DEFAULT_SESSION: Session = {
   view: { kind: "home" },

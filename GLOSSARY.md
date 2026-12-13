@@ -30,6 +30,14 @@ _Avoid_: Online playlist
 A playlist of Local Files, saved only on the user's PC.
 _Avoid_: Local playlist, offline playlist
 
+**Smart Playlist**:
+A playlist of Local Files that fills itself from rules the user sets (such as "played at least 3 times in the last 7 days" or "liked"), in an order the user picks, optionally capped at a number of songs. Its songs change by themselves as the user listens and the Music Folder changes; songs can't be added to it or taken out by hand. Saved only on the user's PC.
+_Avoid_: Auto playlist, dynamic playlist, filter
+
+**Added**:
+When a Local File arrived in the Music Folder (copied, downloaded or moved there), as opposed to when the recording came out or when the file was last changed.
+_Avoid_: Date added (as a column name), created, modified
+
 **Liked Songs**:
 The user's Spotify list of saved Spotify Songs.
 

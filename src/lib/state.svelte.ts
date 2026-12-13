@@ -19,6 +19,7 @@ import {
   type View,
 } from "./types";
 import { EQ_PRESETS } from "./audiograph";
+import { cleanSmartPlaylists, type SmartPlaylist } from "./smart";
 
 /** Fills in any setting missing from an older saved file. */
 function withDefaults<T extends object>(defaults: T, loaded: unknown): T {
@@ -146,6 +147,8 @@ class AppState {
   nowPlayingOpen = $state(false);
   /** The Local File whose details are being edited, if any. */
   editingPath = $state<string | null>(null);
+  /** The Smart Playlist editor: open for a new one (id null) or to change one. */
+  smartEditor = $state<{ id: string | null } | null>(null);
   mini = $state(false);
   resting = $state(false);
   ready = $state(false);
@@ -208,6 +211,7 @@ class AppState {
     ]);
     this.settings = cleanSettings(s);
     this.data = withDefaults(DEFAULT_DATA, d);
+    this.data.smartPlaylists = cleanSmartPlaylists(this.data.smartPlaylists);
     const session = withDefaults(DEFAULT_SESSION, sess);
     const saved = q?.queue;
     if (Array.isArray(saved) && saved.every((p) => typeof p === "string")) {
@@ -308,6 +312,23 @@ class AppState {
       p.paths = p.paths.filter((x) => x !== path);
       this.saveData();
     }
+  }
+
+  // ---- Smart Playlists ----
+  /** Saves a new or changed Smart Playlist; returns its id. */
+  saveSmartPlaylist(pl: Omit<SmartPlaylist, "id"> & { id?: string }): string {
+    const id = pl.id ?? crypto.randomUUID();
+    const clean = cleanSmartPlaylists([{ ...$state.snapshot(pl), id, name: pl.name.trim() }])[0];
+    const i = this.data.smartPlaylists.findIndex((p) => p.id === id);
+    if (i >= 0) this.data.smartPlaylists[i] = clean;
+    else this.data.smartPlaylists.push(clean);
+    this.saveData();
+    return id;
+  }
+  deleteSmartPlaylist(id: string) {
+    this.data.smartPlaylists = this.data.smartPlaylists.filter((p) => p.id !== id);
+    if (this.view.kind === "smart" && this.view.id === id) this.go({ kind: "files", list: "songs" });
+    this.saveData();
   }
 
   // ---- Recently played ----

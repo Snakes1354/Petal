@@ -5,7 +5,7 @@
   import type { SidebarItemId, View } from "$lib/types";
 
   const v = $derived(app.view);
-  const isFiles = $derived(["files", "artist", "album", "playlist"].includes(v.kind));
+  const isFiles = $derived(["files", "artist", "album", "playlist", "smart"].includes(v.kind));
 
   let naming = $state(false);
   let newName = $state("");
@@ -37,21 +37,31 @@
   {#each items as entry (entry.id)}
     {#if entry.id === "filePlaylists"}
       {#if collapsed}
-        <button class="tab" class:active={v.kind === "playlist" || (v.kind === "files" && v.list === "liked")} title="File Playlists" aria-label="Liked Files and File Playlists" onclick={() => app.go({ kind: "files", list: "liked" })}>
+        <button class="tab" class:active={v.kind === "playlist" || v.kind === "smart" || (v.kind === "files" && v.list === "liked")} title="File Playlists" aria-label="Liked Files and File Playlists" onclick={() => app.go({ kind: "files", list: "liked" })}>
           <Icon name="heart" />
         </button>
       {:else}
         <div class="heading">
           <span>File Playlists</span>
+          <span class="heading-buttons">
+          <button class="icon-btn small" aria-label="New Smart Playlist" title="New Smart Playlist (fills itself from rules)" onclick={() => (app.smartEditor = { id: null })}>
+            <Icon name="sparkle" size={16} />
+          </button>
           <button class="icon-btn small" aria-label="New File Playlist" title="New File Playlist" onclick={() => (naming = true)}>
             <Icon name="plus" size={16} />
           </button>
+          </span>
         </div>
 
         <div class="lists">
           <button class="item" class:current={v.kind === "files" && v.list === "liked"} onclick={() => app.go({ kind: "files", list: "liked" })}>
             Liked Files
           </button>
+          {#each app.data.smartPlaylists as p (p.id)}
+            <button class="item ellipsis smart" class:current={v.kind === "smart" && v.id === p.id} title="Smart Playlist: fills itself" onclick={() => app.go({ kind: "smart", id: p.id })}>
+              <Icon name="sparkle" size={13} />{p.name}
+            </button>
+          {/each}
           {#each app.data.filePlaylists as p (p.id)}
             <button class="item ellipsis" class:current={v.kind === "playlist" && v.id === p.id} onclick={() => app.go({ kind: "playlist", id: p.id })}>
               {p.name}
@@ -176,6 +186,14 @@
   .item:hover {
     color: var(--text);
     background: var(--hover);
+  }
+  .heading-buttons {
+    display: flex;
+    gap: 2px;
+  }
+  .item.smart :global(svg) {
+    vertical-align: -2px;
+    margin-right: 6px;
   }
   .item.current {
     color: var(--accent);

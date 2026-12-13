@@ -33,6 +33,11 @@ pub struct LocalFile {
     pub format: String,
     /// Modification time, used to skip re-reading unchanged files.
     pub modified: u64,
+    /// When the file arrived in the Music Folder (seconds since 1970).
+    /// Windows sets a file's creation time when it is copied or downloaded
+    /// there, so it says "added" better than the modification time does.
+    #[serde(default)]
+    pub added: u64,
 }
 
 pub fn is_audio(path: &Path) -> bool {
@@ -48,6 +53,19 @@ fn modified_secs(path: &Path) -> u64 {
         .ok()
         .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
         .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+fn added_secs(path: &Path) -> u64 {
+    let meta = fs::metadata(path).ok();
+    let secs = |t: std::io::Result<std::time::SystemTime>| {
+        t.ok()
+            .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+            .map(|d| d.as_secs())
+    };
+    meta.as_ref()
+        .and_then(|m| secs(m.created()))
+        .or_else(|| meta.as_ref().and_then(|m| secs(m.modified())))
         .unwrap_or(0)
 }
 
@@ -74,6 +92,7 @@ pub fn read_file(path: &Path) -> LocalFile {
         duration_secs: 0.0,
         format,
         modified: modified_secs(path),
+        added: added_secs(path),
     };
 
     // Pictures aren't needed for the list, so skip them: faster, less memory.
@@ -137,7 +156,14 @@ pub async fn scan_music_folder(app: AppHandle, folder: String) -> Result<Vec<Loc
             }
             let key = path.to_string_lossy().into_owned();
             match cached.get(&key) {
-                Some(hit) if hit.modified == modified_secs(path) => files.push(Some(hit.clone())),
+                Some(hit) if hit.modified == modified_secs(path) => {
+                    let mut hit = hit.clone();
+                    // Saved by an older Petal, before it kept this.
+                    if hit.added == 0 {
+                        hit.added = added_secs(path);
+                    }
+                    files.push(Some(hit));
+                }
                 _ => {
                     to_read.push((files.len(), path.to_path_buf()));
                     files.push(None);
@@ -406,6 +432,22 @@ pub(crate) mod tests {
         );
         tag.save_to_path(&path, WriteOptions::default()).unwrap();
         path
+    }
+
+    #[test]
+    fn knows_when_a_file_arrived() {
+        let dir = std::env::temp_dir().join(format!("petal-added-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let song = dir.join("new.wav");
+        silent_wav(&song);
+        let now = std::time::SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
+        let file = read_file(&song);
+        assert!(file.added > 0 && file.added <= now + 1 && now - file.added < 120, "added {}", file.added);
+        // A cache entry from an older Petal has no arrival time; it reads as 0.
+        let old: LocalFile = serde_json::from_str(r#"{"path":"a","title":"t","artist":"a","album":"b","trackNumber":null,"durationSecs":1.0,"format":"WAV","modified":5}"#).unwrap();
+        assert_eq!(old.added, 0);
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
