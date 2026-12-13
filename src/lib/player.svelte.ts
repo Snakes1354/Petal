@@ -29,6 +29,8 @@ class Player {
   private ordered: string[] = [];
   /** After playing one searched song: Shuffle picks from the whole library instead of the queue. */
   private shufflePool: string[] | null = null;
+  /** The place in the queue of the last song added with "Add to queue" (-1: none waiting). */
+  private addedUntil = -1;
 
   /** Replaced as a whole, never changed in place. */
   queue = $state.raw<string[]>([]);
@@ -140,6 +142,7 @@ class Player {
   playList(files: LocalFile[], start = 0) {
     if (files.length === 0) return;
     this.shufflePool = null;
+    this.addedUntil = -1;
     const paths = files.map((f) => f.path);
     this.ordered = paths;
     if (this.shuffle) {
@@ -159,6 +162,7 @@ class Player {
    */
   playOne(file: LocalFile) {
     this.ordered = [file.path];
+    this.addedUntil = -1;
     this.shufflePool = app.sortedFiles.map((f) => f.path);
     this.queue = this.shuffle ? [file.path, ...shuffled(this.shufflePool.filter((p) => p !== file.path))] : [file.path];
     this.load(0, true);
@@ -167,10 +171,32 @@ class Player {
   /** Adds a file to play right after the current one. */
   playNext(file: LocalFile) {
     if (this.index < 0) return this.playList([file]);
+    // Songs added with "Add to queue" move down one place with the rest.
+    if (this.addedUntil > this.index) this.addedUntil++;
+    this.insert(this.index + 1, [file.path]);
+  }
+
+  /**
+   * "Add to queue": the songs play after the current one and after any songs
+   * added this way before them, ahead of the rest of the list (as in Spotify).
+   * With nothing playing, they just start.
+   */
+  addToQueue(files: LocalFile[]) {
+    if (files.length === 0) return;
+    if (this.index < 0) return this.playList(files);
+    const at = Math.max(this.index, this.addedUntil) + 1;
+    this.insert(at, files.map((f) => f.path));
+    this.addedUntil = at + files.length - 1;
+  }
+
+  /** Puts songs into the upcoming queue without starting them. */
+  private insert(at: number, paths: string[]) {
     const q = [...this.queue];
-    q.splice(this.index + 1, 0, file.path);
+    q.splice(at, 0, ...paths);
     this.queue = q;
-    this.ordered.push(file.path);
+    if (this.shuffle) this.ordered.push(...paths);
+    else this.ordered = [...q];
+    this.saveSession();
   }
 
   // ---- Editing the queue (the Queue page) ----
@@ -179,6 +205,8 @@ class Player {
   private edited(queue: string[]) {
     this.queue = queue;
     this.shufflePool = null;
+    // After a reorder, songs added later go straight after the current one.
+    this.addedUntil = -1;
     if (!this.shuffle) this.ordered = [...queue];
     else {
       const keep = new Set(queue);
@@ -328,6 +356,7 @@ class Player {
   toggleShuffle() {
     this.shuffle = !this.shuffle;
     const current = this.queue[this.index];
+    this.addedUntil = -1;
     if (this.shuffle) {
       const rest = (this.shufflePool ?? this.queue).filter((p, i) => (this.shufflePool ? p !== current : i !== this.index));
       this.queue = current ? [current, ...shuffled(rest)] : shuffled(rest);
@@ -359,6 +388,7 @@ class Player {
       this.queue = [];
       this.ordered = [];
       this.index = -1;
+      this.addedUntil = -1;
     }
   }
 

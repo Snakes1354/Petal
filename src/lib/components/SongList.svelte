@@ -110,6 +110,7 @@
   {@const m = menu}
   <div class="menu" role="menu" tabindex="-1" style="left:{m.x}px;top:{m.y}px" onclick={(e) => e.stopPropagation()} onkeydown={() => {}}>
     <button role="menuitem" onclick={() => { player.playNext(m.file); closeMenu(); }}>Play next</button>
+    <button role="menuitem" onclick={() => { player.addToQueue([m.file]); closeMenu(); }}>Add to queue</button>
     <button role="menuitem" onclick={() => { app.go({ kind: "artist", name: m.file.artist }); closeMenu(); }}>Go to artist</button>
     <button role="menuitem" onclick={() => { app.go({ kind: "album", name: m.file.album, artist: m.file.artist }); closeMenu(); }}>Go to album</button>
     {#if playlistId}

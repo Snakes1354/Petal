@@ -44,6 +44,7 @@
       <span class="muted">{files.length} song{files.length === 1 ? "" : "s"}</span>
       <div class="actions">
         <button class="pill primary" disabled={files.length === 0} onclick={() => player.playList(files)}><Icon name="play" size={14} />Play</button>
+        <button class="pill" disabled={files.length === 0} title="Play these songs after the current one" onclick={() => player.addToQueue(files)}><Icon name="queue" size={14} />Add to queue</button>
         {#if playlist}
           <button class="pill" onclick={() => { newName = playlist.name; renaming = true; }}>Rename</button>
           {#if confirmDelete}

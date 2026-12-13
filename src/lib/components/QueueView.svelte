@@ -85,7 +85,7 @@
       {/each}
     </div>
   {:else if count === 0}
-    <p class="muted empty">Pick songs in My Files, or use "Play next" in a song's ⋯ menu.</p>
+    <p class="muted empty">Pick songs in My Files, or use "Play next" or "Add to queue" in a song's ⋯ menu.</p>
   {:else}
     <div class="scroller" bind:clientHeight={height} onscroll={(e) => (scrollTop = e.currentTarget.scrollTop)}>
       <div style="height:{count * rowH}px;position:relative">
