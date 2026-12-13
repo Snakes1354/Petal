@@ -116,6 +116,7 @@ export function toggleMaximize() {
 export async function quit() {
   player.saveSession();
   stats.saveNow();
+  await app.saveDataNow();
   // A downloaded update installs on the way out (Petal closes either way;
   // if the install fails it just quits as normal).
   await updates.installOnQuit().catch(() => {});

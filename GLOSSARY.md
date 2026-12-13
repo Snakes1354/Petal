@@ -30,6 +30,10 @@ _Avoid_: Online playlist
 A playlist of Local Files, saved only on the user's PC.
 _Avoid_: Local playlist, offline playlist
 
+**Playlist File**:
+A `.m3u` or `.m3u8` file listing songs, which most music apps can open. Petal can save a playlist as one and make a File Playlist from one; songs in it that aren't in the Music Folder are left out.
+_Avoid_: M3U (in anything the user reads), playlist export
+
 **Smart Playlist**:
 A playlist of Local Files that fills itself from rules the user sets (such as "played at least 3 times in the last 7 days" or "liked"), in an order the user picks, optionally capped at a number of songs. Its songs change by themselves as the user listens and the Music Folder changes; songs can't be added to it or taken out by hand. Saved only on the user's PC.
 _Avoid_: Auto playlist, dynamic playlist, filter
@@ -99,6 +103,10 @@ _Avoid_: Up next (for the whole list), playlist
 **Crossfade**:
 The end of one Local File fading out while the next fades in, for a length the user picks (off by default).
 _Avoid_: Blend, gapless
+
+**Resume Point**:
+The place in a long Local File where the user stopped part way through, so it carries on from there the next time it plays. Only songs longer than a length the user picks get one; it is forgotten once the song plays to the end or starts over.
+_Avoid_: Bookmark, saved position
 
 **Gapless**:
 Songs of one album, played in order, following each other with no silence between them and no Crossfade, so an album that runs on from song to song sounds unbroken. On by default; for Local Files only.

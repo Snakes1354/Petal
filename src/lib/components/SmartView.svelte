@@ -5,6 +5,7 @@
   import SongList from "./SongList.svelte";
   import { app } from "$lib/state.svelte";
   import { player } from "$lib/player.svelte";
+  import { exportPlaylist } from "$lib/playlistFiles";
   import { stats } from "$lib/stats.svelte";
   import { describeRule, smartFiles, SORT_SUMMARY } from "$lib/smart";
 
@@ -49,6 +50,7 @@
         <div class="actions">
           <button class="pill primary" disabled={files.length === 0} onclick={() => player.playList(files)}><Icon name="play" size={14} />Play</button>
           <button class="pill" onclick={() => (app.smartEditor = { id })}>Edit rules</button>
+          <button class="pill" disabled={files.length === 0} title="Save the songs it holds now as a playlist file other music apps can open" onclick={() => exportPlaylist(pl.name, files)}><Icon name="export" size={14} />Export…</button>
           {#if confirmDelete}
             <button class="pill danger" onclick={() => app.deleteSmartPlaylist(id)}>Yes, delete it</button>
             <button class="pill" onclick={() => (confirmDelete = false)}>Keep it</button>

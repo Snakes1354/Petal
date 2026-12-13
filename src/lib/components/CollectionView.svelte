@@ -5,6 +5,7 @@
   import SongList from "./SongList.svelte";
   import { app } from "$lib/state.svelte";
   import { player } from "$lib/player.svelte";
+  import { exportPlaylist } from "$lib/playlistFiles";
   import type { LocalFile, View } from "$lib/types";
 
   let { view }: { view: Extract<View, { kind: "artist" | "album" | "playlist" }> } = $props();
@@ -46,6 +47,7 @@
         <button class="pill primary" disabled={files.length === 0} onclick={() => player.playList(files)}><Icon name="play" size={14} />Play</button>
         {#if playlist}
           <button class="pill" onclick={() => { newName = playlist.name; renaming = true; }}>Rename</button>
+          <button class="pill" disabled={files.length === 0} title="Save as a playlist file other music apps can open" onclick={() => exportPlaylist(playlist.name, files)}><Icon name="export" size={14} />Export…</button>
           {#if confirmDelete}
             <button class="pill danger" onclick={() => app.deletePlaylist(playlist.id)}>Yes, delete it</button>
             <button class="pill" onclick={() => (confirmDelete = false)}>Keep it</button>

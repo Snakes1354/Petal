@@ -8,6 +8,7 @@ import {
   FONTS,
   ROUNDNESS,
   SPEEDS,
+  RESUME_AFTER,
   THEMES,
   DEFAULT_DATA,
   DEFAULT_SESSION,
@@ -67,6 +68,7 @@ export function cleanSettings(loaded: unknown): Settings {
   s.eqGains = Array.from({ length: 5 }, (_, i) => Math.round(num(Array.isArray(s.eqGains) ? s.eqGains[i] : 0, -12, 12, 0)));
   if (typeof s.eqPreset !== "string" || (s.eqPreset !== "custom" && !(s.eqPreset in EQ_PRESETS))) s.eqPreset = "custom";
   const oneOf = <T,>(v: T, allowed: readonly T[], fallback: T) => (allowed.includes(v) ? v : fallback);
+  s.resumeLongerThan = oneOf<number>(s.resumeLongerThan, RESUME_AFTER, d.resumeLongerThan);
   s.theme = oneOf(s.theme, THEMES.map((t) => t.id), d.theme);
   s.font = oneOf(s.font, FONTS.map((f) => f.id), d.font);
   s.roundness = oneOf(s.roundness, Object.keys(ROUNDNESS) as Settings["roundness"][], d.roundness);
@@ -149,6 +151,14 @@ class AppState {
   editingPath = $state<string | null>(null);
   /** The Smart Playlist editor: open for a new one (id null) or to change one. */
   smartEditor = $state<{ id: string | null } | null>(null);
+  /** A short message shown for a few seconds at the bottom of the window. */
+  toast = $state<string | null>(null);
+  private toastTimer: ReturnType<typeof setTimeout> | undefined;
+  showToast(text: string, ms = 5000) {
+    this.toast = text;
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => (this.toast = null), ms);
+  }
   mini = $state(false);
   resting = $state(false);
   ready = $state(false);
@@ -212,6 +222,8 @@ class AppState {
     this.settings = cleanSettings(s);
     this.data = withDefaults(DEFAULT_DATA, d);
     this.data.smartPlaylists = cleanSmartPlaylists(this.data.smartPlaylists);
+    const r = this.data.resumeAt;
+    this.data.resumeAt = r && typeof r === "object" && !Array.isArray(r) ? Object.fromEntries(Object.entries(r).filter(([, v]) => typeof v === "number" && v > 0)) : {};
     const session = withDefaults(DEFAULT_SESSION, sess);
     const saved = q?.queue;
     if (Array.isArray(saved) && saved.every((p) => typeof p === "string")) {
@@ -266,6 +278,10 @@ class AppState {
   saveData() {
     this.saveDataSoon();
   }
+  /** Writes the data at once (when quitting). */
+  saveDataNow() {
+    return invoke("save_json", { name: "data", value: $state.snapshot(this.data) }).catch(() => {});
+  }
 
   go(view: View) {
     this.view = view;
@@ -281,9 +297,9 @@ class AppState {
   }
 
   // ---- File Playlists ----
-  createPlaylist(name: string): string {
+  createPlaylist(name: string, paths: string[] = []): string {
     const id = crypto.randomUUID();
-    this.data.filePlaylists.push({ id, name: name.trim() || "New playlist", paths: [] });
+    this.data.filePlaylists.push({ id, name: name.trim() || "New playlist", paths });
     this.saveData();
     return id;
   }

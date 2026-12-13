@@ -7,13 +7,14 @@ A light, customizable music player for Windows. It plays your Spotify Premium mu
 - **Spotify:** your Home (recently played, top artists, playlists), Spotify Playlists, Liked Songs (♥), search, albums and artists. Make new playlists and add or remove songs. Music plays through the Spotify App on your PC, which Petal keeps hidden, so it counts toward your Spotify Wrapped. Use "Play on another device" to move it to your phone or a speaker. Needs Spotify Premium.
 - **My Files:** plays MP3, FLAC, M4A, WAV, OGG and Opus from your Music Folder, with real Cover Art (from inside the file, or a `cover.jpg` / `folder.jpg` next to it)
 - Browse by Songs, Artists and Albums, with search
-- **Liked Files** (♥) and **File Playlists** (+ in the sidebar)
+- **Liked Files** (♥) and **File Playlists** (+ in the sidebar). Save any playlist as a `.m3u8` file other music apps can open (Export… on the playlist), or bring in `.m3u` / `.m3u8` playlists from other apps (the import button next to File Playlists)
 - **Smart Playlists** (✦ in the sidebar): playlists that fill themselves from rules, like "played at least 3 times in the last 7 days", "never played" or "liked but not played in 60 days". Start from a ready-made one or make your own, pick the order and how many songs
 - **Home page** you can customize: show, hide and reorder sections
 - **Now Playing view** with a big Cover Art and the queue, and **lyrics** that light up line by line (from a `.lrc` file next to the song, or lyrics saved inside it); click a line to jump there
 - **Queue page:** see what plays next, drag to reorder, remove songs or clear the rest
 - **Crossfade:** songs from My Files fade into each other (0 to 12 seconds, Settings → Playback)
 - **Gapless albums:** songs of one album played in order follow each other with no silence (and no Crossfade), so live albums and mixes flow
+- **Carry on where you stopped:** long songs, mixes and audiobooks from My Files (over 20 minutes, or what you pick in Settings → Playback) start again where you left off
 - **Playback speed:** 0.5× to 2× for songs from My Files, with the same pitch (the 1× button in the player bar)
 - **Find missing covers** (off until you turn it on): albums with no Cover Art get one from MusicBrainz and the Cover Art Archive. Only album and artist names are sent; your files aren't changed
 - **Discord status:** your Discord profile shows "Listening to" the song playing (Settings → Discord walks you through the one-time setup)

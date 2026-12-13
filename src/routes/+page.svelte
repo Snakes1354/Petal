@@ -130,6 +130,7 @@
         {#if app.nowPlayingOpen}
           <NowPlaying />
         {/if}
+        {#if app.toast}<div class="toast" role="status">{app.toast}</div>{/if}
         {#if app.smartEditor}
           <SmartEditor id={app.smartEditor.id} onclose={() => (app.smartEditor = null)} />
         {/if}
@@ -224,5 +225,23 @@
   }
   .loading {
     padding: 28px;
+  }
+  .toast {
+    position: fixed;
+    bottom: 104px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 90;
+    max-width: min(560px, calc(100vw - 40px));
+    padding: 10px 16px;
+    border-radius: calc(10px * var(--r, 1));
+    background: var(--text);
+    color: var(--bg);
+    font-weight: 600;
+    font-size: 13px;
+    box-shadow: 0 10px 30px var(--shadow);
+  }
+  :global(.bar-top) .toast {
+    bottom: 24px;
   }
 </style>

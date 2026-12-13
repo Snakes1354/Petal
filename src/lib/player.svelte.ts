@@ -5,7 +5,7 @@
 // charge, and events from the other are ignored.
 
 import { invoke } from "@tauri-apps/api/core";
-import { app, audioUrl, coverUrl } from "./state.svelte";
+import { app, audioUrl, coverUrl, formatTime } from "./state.svelte";
 import { audioGraph } from "./audiograph";
 import type { LocalFile, RepeatMode, Session } from "./types";
 
@@ -29,6 +29,8 @@ class Player {
   private fade: { from: HTMLAudioElement; timer: ReturnType<typeof setInterval> } | null = null;
   /** Gapless: the next song, already loaded on the other element, and the timer that starts it. */
   private gap: { el: HTMLAudioElement; index: number; path: string; timer: ReturnType<typeof setTimeout> | null } | null = null;
+  /** The song on the active element, for remembering where you stopped in it. */
+  private placePath: string | null = null;
   /** How fast songs play (1 = normal), the pitch kept as it is. */
   private speed = 1;
   /** The queue in the order the user chose, kept so shuffle can be undone. */
@@ -72,6 +74,7 @@ class Player {
       el.addEventListener("pause", () => {
         if (!mine()) return;
         this.playing = false;
+        this.rememberPlace();
         this.saveSession();
       });
       el.addEventListener("loadedmetadata", () => mine() && (this.duration = el.duration));
@@ -88,7 +91,11 @@ class Player {
         this.maybeGapless(el);
         this.maybeCrossfade(el);
       });
-      el.addEventListener("ended", () => mine() && this.onEnded());
+      el.addEventListener("ended", () => {
+        if (!mine()) return;
+        this.forgetPlace(this.placePath);
+        this.onEnded();
+      });
       el.addEventListener("error", () => {
         if (!mine() || !el.getAttribute("src")) return;
         this.error = "This file couldn't be played. Skipping it.";
@@ -148,8 +155,16 @@ class Player {
     const path = this.queue[i];
     const file = path ? app.byPath.get(path) : undefined;
     if (!file) return;
+    this.rememberPlace();
     this.stopFade();
     this.dropGap();
+    // A long song you stopped part way through carries on from there.
+    const saved = app.data.resumeAt[file.path];
+    if (startAt === 0 && !again && saved && this.isLong(file)) {
+      startAt = saved;
+      if (autoplay) app.showToast(`Carrying on from ${formatTime(saved)}. Press Previous to start over.`);
+    }
+    this.placePath = file.path;
     this.index = i;
     this.position = startAt;
     this.duration = file.durationSecs;
@@ -317,6 +332,8 @@ class Player {
 
     const from = el;
     const to = this.els[1 - this.active];
+    this.forgetPlace(this.placePath);
+    this.placePath = file.path;
     to.src = audioUrl(file.path);
     to.volume = 0;
     this.active = 1 - this.active;
@@ -348,6 +365,39 @@ class Player {
     this.fade.from.removeAttribute("src");
     this.fade = null;
     this.audio.volume = this.volume;
+  }
+
+  // ---- Carrying on where you stopped (long songs) ----
+
+  private isLong(f: LocalFile) {
+    const min = app.settings.resumeLongerThan;
+    return min > 0 && f.durationSecs >= min * 60;
+  }
+
+  /** Notes the place in the song playing now, if it's a long one stopped part way through. */
+  private rememberPlace() {
+    const path = this.placePath;
+    const file = path ? app.byPath.get(path) : undefined;
+    // Not while a song is still loading: its place reads 0 until it's ready.
+    if (!path || !file || !this.isLong(file) || !this.audio.getAttribute("src") || this.audio.readyState < 1) return;
+    const at = Math.floor(this.audio.currentTime);
+    const all = app.data.resumeAt;
+    // Near the start or the end, there's nothing to carry on from.
+    if (at < 30 || at > file.durationSecs - 30) return this.forgetPlace(path);
+    if (all[path] === at) return;
+    delete all[path];
+    all[path] = at;
+    // Only the 200 most recent are kept.
+    const keys = Object.keys(all);
+    for (const k of keys.slice(0, Math.max(0, keys.length - 200))) delete all[k];
+    app.saveData();
+  }
+
+  private forgetPlace(path: string | null) {
+    if (path && path in app.data.resumeAt) {
+      delete app.data.resumeAt[path];
+      app.saveData();
+    }
   }
 
   // ---- Gapless albums ----
@@ -412,6 +462,8 @@ class Player {
     }
     const file = app.byPath.get(g.path);
     const from = this.audio;
+    this.forgetPlace(this.placePath);
+    this.placePath = g.path;
     this.active = 1 - this.active;
     this.index = g.index;
     this.position = 0;
@@ -528,6 +580,7 @@ class Player {
    */
   saveSession() {
     this.lastSessionSave = Date.now();
+    this.rememberPlace();
     if (!sameList(this.queue, this.savedQueue)) {
       this.savedQueue = this.queue;
       invoke("save_json", { name: "queue", value: { queue: this.queue } });

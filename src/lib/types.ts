@@ -108,6 +108,8 @@ export interface Settings {
   crossfadeSecs: number;
   /** Songs of an album that carry on into each other play with no gap between them. */
   gapless: boolean;
+  /** Songs from My Files at least this many minutes long carry on where you stopped (0: never). */
+  resumeLongerThan: number;
   /** How fast songs from My Files play: 0.5 to 2 (1 is normal). */
   speed: number;
   /** Show lyrics on Now Playing when the song has them. */
@@ -158,6 +160,8 @@ export interface SavedData {
   recentlyPlayed: string[];
   /** Groups the user said aren't duplicates (Find Duplicates), by their key. */
   notDuplicates: string[];
+  /** Where the user stopped in long songs (path → seconds), to carry on from there. */
+  resumeAt: Record<string, number>;
 }
 
 /** Where the user left off, restored when Petal opens. */
@@ -219,6 +223,9 @@ export const SIDEBAR_NAMES: Record<SidebarItemId, string> = {
   stats: "Stats",
   filePlaylists: "File Playlists",
 };
+
+/** "Carry on where I stopped" choices, in minutes (0: off). */
+export const RESUME_AFTER = [0, 10, 20, 30, 60] as const;
 
 /** The playback speeds to pick from. */
 export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] as const;
@@ -325,6 +332,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showNextUp: true,
   crossfadeSecs: 0,
   gapless: true,
+  resumeLongerThan: 20,
   speed: 1,
   showLyrics: false,
   eqOn: false,
@@ -381,7 +389,7 @@ export const LOOK_KEYS = [
   "showGreeting",
 ] as const satisfies readonly (keyof Settings)[];
 
-export const DEFAULT_DATA: SavedData = { likedFiles: [], filePlaylists: [], smartPlaylists: [], recentlyPlayed: [], notDuplicates: [] };
+export const DEFAULT_DATA: SavedData = { likedFiles: [], filePlaylists: [], smartPlaylists: [], recentlyPlayed: [], notDuplicates: [], resumeAt: {} };
 
 export const DEFAULT_SESSION: Session = {
   view: { kind: "home" },

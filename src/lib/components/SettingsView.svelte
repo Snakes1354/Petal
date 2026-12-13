@@ -25,6 +25,7 @@
     PLAYER_BUTTON_NAMES,
     SPEEDS,
     speedLabel,
+    RESUME_AFTER,
     SONG_COLUMN_NAMES,
     type ShortcutAction,
     type PlayerButtonId,
@@ -446,6 +447,14 @@
     <div class="row">
       <span>Gapless albums <small class="muted">songs of one album played in order follow each other with no silence and no Crossfade, so live albums and mixes flow as they should. For My Files songs</small></span>
       <input type="checkbox" class="toggle" aria-label="Gapless albums" checked={app.settings.gapless} onchange={(e) => set("gapless", e.currentTarget.checked)} />
+    </div>
+    <div class="row">
+      <span>Carry on where I stopped <small class="muted">long songs, mixes and audiobooks from My Files start again where you left off. Press Previous to start from the beginning</small></span>
+      <div class="choices" role="group" aria-label="Carry on where I stopped">
+        {#each RESUME_AFTER as min}
+          <button class="pill" class:primary={app.settings.resumeLongerThan === min} aria-pressed={app.settings.resumeLongerThan === min} onclick={() => set("resumeLongerThan", min)}>{min === 0 ? "Off" : `Over ${min} min`}</button>
+        {/each}
+      </div>
     </div>
     <div class="row">
       <span>Playback speed <small class="muted">slower or faster, with the same pitch. For My Files songs</small></span>

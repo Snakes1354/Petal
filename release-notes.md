@@ -1,5 +1,9 @@
 Petal now updates itself (this is the first version installed that way). From this version on, new versions download quietly and install in the background when you're not using Petal (or when you quit it), with no installer window popping up. You can turn this off in Settings → Updates.
 
+New in 0.8.0:
+- Carry on where you stopped: long songs, mixes and audiobooks from My Files start again where you left off. On for songs over 20 minutes; change it in Settings → Playback. Press Previous to start from the beginning
+- Playlist files: save any File or Smart Playlist as a .m3u8 file that other music apps can open (Export… on the playlist), and bring in .m3u / .m3u8 playlists from other apps as File Playlists (the import button next to File Playlists in the sidebar). Songs are matched to your Music Folder, even when the playlist was made on another PC
+
 New in 0.7.0:
 - Smart Playlists (the ✦ button next to File Playlists in the sidebar): playlists that fill themselves from rules and keep up as you listen and add music. Start from a ready-made one (On repeat, Never played, Recently added, Forgotten favourites, Best quality) or make your own from artist, album, title, file type, liked, times played, last played, when added and length. Pick the order and, if you like, how many songs
 

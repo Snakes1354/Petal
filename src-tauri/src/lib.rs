@@ -2,6 +2,7 @@ mod covers_online;
 mod discord;
 mod edit_details;
 mod library;
+mod m3u;
 mod resting;
 mod spotify;
 mod storage;
@@ -253,6 +254,8 @@ pub fn run() {
             watcher::watch_music_folder,
             edit_details::song_details,
             edit_details::save_song_details,
+            m3u::export_playlist,
+            m3u::import_playlist,
             resting::set_auto_rest,
             resting::set_rest_games,
             resting::open_programs,

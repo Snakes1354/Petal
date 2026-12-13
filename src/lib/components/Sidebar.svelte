@@ -2,6 +2,7 @@
   import Icon, { type IconName } from "./Icon.svelte";
   import { app } from "$lib/state.svelte";
   import { updates } from "$lib/updates.svelte";
+  import { importPlaylist } from "$lib/playlistFiles";
   import type { SidebarItemId, View } from "$lib/types";
 
   const v = $derived(app.view);
@@ -44,6 +45,9 @@
         <div class="heading">
           <span>File Playlists</span>
           <span class="heading-buttons">
+          <button class="icon-btn small" aria-label="Import a playlist file" title="Import a playlist file (.m3u) from another app" onclick={importPlaylist}>
+            <Icon name="import" size={16} />
+          </button>
           <button class="icon-btn small" aria-label="New Smart Playlist" title="New Smart Playlist (fills itself from rules)" onclick={() => (app.smartEditor = { id: null })}>
             <Icon name="sparkle" size={16} />
           </button>
