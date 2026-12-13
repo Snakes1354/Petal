@@ -1,22 +1,68 @@
-# Builds the Windows installer.
+# Builds the Windows installer and publishes new versions by itself.
 # - Every push to main: the installer is attached to the workflow run (Actions tab → the run → Artifacts).
-# - Pushing a tag like v0.3.0 (matching the version in tauri.conf.json): the installer is
-#   also published as a GitHub Release, signed for in-app updates, with latest.json for
-#   Petal's updater and release-notes.md as the notes. This needs the repository secrets
-#   TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD.
+# - When the version in src-tauri/tauri.conf.json has no GitHub Release yet, the build is also
+#   published as one (tag v<version>), signed for in-app updates, with latest.json for Petal's
+#   updater and release-notes.md as the notes. Petal on people's PCs then updates itself.
+#   This happens on the push that raises the version, and an hourly check catches anything
+#   missed (for example a version pushed before the signing secrets were added).
+# - Publishing needs the repository secrets TAURI_SIGNING_PRIVATE_KEY and
+#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD. Without them, builds still run but nothing is published.
 name: Build Windows installer
 
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+  schedule:
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
+# One at a time, so the same version is never published twice.
+concurrency:
+  group: build-windows
+  cancel-in-progress: false
+
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      publish: ${{ steps.plan.outputs.publish }}
+      build: ${{ steps.plan.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: src-tauri/tauri.conf.json
+          sparse-checkout-cone-mode: false
+
+      - name: Is there a new version to publish?
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD != '' }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          publish=false
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Petal $version is already published."
+          elif [ "$HAS_KEY" != "true" ]; then
+            echo "::warning::Petal $version can't be published yet: add the TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD secrets (Settings → Secrets and variables → Actions). It is published by itself within the hour after that."
+          else
+            echo "Petal $version will be published."
+            publish=true
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          # The hourly check only builds when there's something to publish.
+          if [ "$EVENT" != "schedule" ] || [ "$publish" = "true" ]; then build=true; else build=false; fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,22 +78,11 @@ jobs:
         with:
           workspaces: src-tauri
 
-      - name: Check the release is ready
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Get the release ready
+        id: release
+        if: needs.plan.outputs.publish == 'true'
         shell: bash
-        env:
-          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
-          if [ -z "$KEY" ] || [ -z "$PASSWORD" ]; then
-            echo "::error::Add the TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD secrets (Settings → Secrets and variables → Actions) before publishing a release."
-            exit 1
-          fi
-          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
-          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
-            echo "::error::The tag ${GITHUB_REF_NAME} doesn't match the version ${version} in src-tauri/tauri.conf.json."
-            exit 1
-          fi
           # Release builds also make the signed update files.
           node -e "const fs=require('fs');const p='src-tauri/tauri.conf.json';const c=JSON.parse(fs.readFileSync(p,'utf8'));c.bundle.createUpdaterArtifacts=true;fs.writeFileSync(p,JSON.stringify(c,null,2))"
           {
@@ -55,7 +90,6 @@ jobs:
             cat release-notes.md
             echo 'PETAL_NOTES_END'
           } >> "$GITHUB_OUTPUT"
-        id: release
 
       - run: npm ci
 
@@ -69,9 +103,10 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tagName: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '' }}
-          releaseName: Petal ${{ github.ref_name }}
+          tagName: ${{ needs.plan.outputs.publish == 'true' && format('v{0}', needs.plan.outputs.version) || '' }}
+          releaseName: Petal ${{ needs.plan.outputs.version }}
           releaseBody: ${{ steps.release.outputs.notes }}
+          releaseCommitish: ${{ github.sha }}
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true

@@ -61,9 +61,9 @@ Test builds of every change are also under the **Actions** tab (click a run, the
 
 1. Raise the version in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`.
 2. Write what changed in `release-notes.md` (shown in Petal's Updates section).
-3. Push a tag named after the version, e.g. `v0.4.0`. GitHub builds, signs and publishes the release.
+3. Push to `main`. GitHub builds, signs and publishes the release (tag `v<version>`) by itself, and everyone's Petal updates itself. No tag to push. An hourly check publishes any version that was missed, for example one pushed before the secrets below were added.
 
-Signing needs the repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. The matching public key is in `src-tauri/tauri.conf.json`. Never commit the private key.
+Signing needs the repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (Settings → Secrets and variables → Actions). Without them builds still run, but nothing is published. The matching public key is in `src-tauri/tauri.conf.json`. Never commit the private key.
 
 ## For developers
 
