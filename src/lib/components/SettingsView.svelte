@@ -440,6 +440,14 @@
         <small class="muted crossfade-secs">{app.settings.crossfadeSecs}s</small>
       </div>
     </div>
+    <div class="row">
+      <span>Playback Speed <small class="muted">{app.settings.playbackSpeed === 1 ? "normal" : `songs play ${app.settings.playbackSpeed < 1 ? "slower" : "faster"}, at the same pitch`}. For My Files songs only</small></span>
+      <div class="choices">
+        <input type="range" aria-label="Playback Speed" min="0.5" max="2" step="0.05" value={app.settings.playbackSpeed} oninput={(e) => set("playbackSpeed", Math.round(+e.currentTarget.value * 20) / 20)} />
+        <small class="muted">{app.settings.playbackSpeed.toFixed(2)}×</small>
+        <button class="pill" disabled={app.settings.playbackSpeed === 1} onclick={() => set("playbackSpeed", 1)}>Normal</button>
+      </div>
+    </div>
   </section>
 
   <section class="glass-pane" id="settings-spotify">

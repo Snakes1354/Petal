@@ -58,6 +58,7 @@ export function cleanSettings(loaded: unknown): Settings {
   s.glassFrost = num(s.glassFrost, 0, 40, d.glassFrost);
   s.backgroundDim = num(s.backgroundDim, 0, 0.9, d.backgroundDim);
   s.crossfadeSecs = Math.round(num(s.crossfadeSecs, 0, 12, d.crossfadeSecs));
+  s.playbackSpeed = Math.round(num(s.playbackSpeed, 0.5, 2, d.playbackSpeed) * 20) / 20;
   const oneOf = <T,>(v: T, allowed: readonly T[], fallback: T) => (allowed.includes(v) ? v : fallback);
   s.theme = oneOf(s.theme, THEMES.map((t) => t.id), d.theme);
   s.font = oneOf(s.font, FONTS.map((f) => f.id), d.font);

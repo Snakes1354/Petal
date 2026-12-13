@@ -84,6 +84,10 @@ _Avoid_: Up next (for the whole list), playlist
 The end of one Local File fading out while the next fades in, for a length the user picks (off by default).
 _Avoid_: Blend, gapless
 
+**Playback Speed**:
+How fast Local Files play, from 0.5× to 2× (1× is normal), set in Settings. The pitch stays the same. Spotify Songs always play at normal speed.
+_Avoid_: Tempo, rate, pitch
+
 **Lyrics**:
 The words of the playing song, shown on the Now Playing View. Synced Lyrics carry a time for each line, so the line being sung lights up; plain lyrics are shown as text.
 _Avoid_: Subtitles, karaoke

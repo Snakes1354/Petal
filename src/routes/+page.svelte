@@ -46,6 +46,7 @@
   $effect(() => {
     document.documentElement.classList.toggle("resting", app.resting);
   });
+  $effect(() => player.setSpeed(app.settings.playbackSpeed));
   // Remember which page was open.
   $effect(() => {
     app.view;
