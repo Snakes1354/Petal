@@ -80,6 +80,10 @@ _Avoid_: Full-screen mode
 The songs lined up to play, in order: the one playing and those coming next. The user can reorder it and take songs out on the Queue page.
 _Avoid_: Up next (for the whole list), playlist
 
+**Add to Queue**:
+Lining up Local Files to play after the current song and after any songs added this way before them, but ahead of the rest of the Queue. "Play next" instead puts one song straight after the current one. Reordering the Queue or starting a new list ends the run of added songs.
+_Avoid_: Enqueue, append
+
 **Crossfade**:
 The end of one Local File fading out while the next fades in, for a length the user picks (off by default).
 _Avoid_: Blend, gapless
