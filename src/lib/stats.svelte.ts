@@ -153,8 +153,46 @@ class Stats {
 
   summary(range: Range) {
     this.version;
-    const f = this.file;
     const days = this.daysIn(range);
+    return { ...this.totals(days), bars: this.bars(range, days) };
+  }
+
+  /** Years with any listening, newest first. */
+  years(): number[] {
+    this.version;
+    return [...new Set(Object.keys(this.file.days).map((d) => Number(d.slice(0, 4))))].sort((a, b) => b - a);
+  }
+
+  /** Everything Petal Wrapped shows for one year. */
+  wrapped(year: number) {
+    this.version;
+    const days = Object.keys(this.file.days)
+      .filter((d) => d.startsWith(`${year}-`))
+      .sort();
+    const t = this.totals(days, 5);
+    const dayTotal = (d: string) => Object.values(this.file.days[d] ?? {}).reduce((n, [, s]) => n + s, 0);
+    let busiestDay: { date: Date; secs: number } | null = null;
+    const months = Array.from({ length: 12 }, () => 0);
+    for (const d of days) {
+      const secs = dayTotal(d);
+      months[Number(d.slice(5, 7)) - 1] += secs;
+      if (!busiestDay || secs > busiestDay.secs) busiestDay = { date: new Date(`${d}T12:00:00`), secs };
+    }
+    const bestMonth = months.reduce((best, s, i) => (s > months[best] ? i : best), 0);
+    const artistCount = new Set(t.allSongs.map((s) => this.file.songs[s.key]?.a.toLowerCase())).size;
+    return {
+      year,
+      ...t,
+      activeDays: days.filter((d) => dayTotal(d) >= 1).length,
+      busiestDay,
+      months,
+      bestMonth: months[bestMonth] > 0 ? bestMonth : null,
+      artistCount,
+    };
+  }
+
+  private totals(days: string[], top = 10) {
+    const f = this.file;
     let secs = 0;
     let plays = 0;
     const songs = new Map<string, Ranked>();
@@ -189,14 +227,15 @@ class Stats {
     }
     const bySecs = (a: Ranked, b: Ranked) => b.secs - a.secs || b.plays - a.plays;
     const byPlays = (a: Ranked, b: Ranked) => b.plays - a.plays || b.secs - a.secs;
+    const allSongs = [...songs.values()].filter((s) => s.secs >= 1);
     return {
       secs,
       plays,
-      songCount: [...songs.values()].filter((s) => s.secs >= 1).length,
-      topSongs: [...songs.values()].sort(byPlays).slice(0, 10),
+      songCount: allSongs.length,
+      allSongs,
+      topSongs: [...songs.values()].sort(byPlays).slice(0, top),
       topArtists: [...artists.values()].sort(bySecs).slice(0, 5),
       topAlbums: [...albums.values()].sort(bySecs).slice(0, 5),
-      bars: this.bars(range, days),
     };
   }
 

@@ -129,9 +129,23 @@ export async function listenToSystem() {
     else runAction(e.payload as ShortcutAction);
   });
   await covers.listen();
+  // Songs were added, removed or changed in the Music Folder: read it
+  // again (after Resting, if a game is running, so the game isn't disturbed).
+  let folderChanged = false;
+  const refresh = async () => {
+    folderChanged = false;
+    if (app.scanning) return;
+    await app.scan();
+    player.pruneMissing();
+  };
+  await listen("music-folder-changed", () => {
+    if (app.resting) folderChanged = true;
+    else refresh();
+  });
   await listen<boolean>("resting", (e) => {
     app.resting = e.payload;
     if (!e.payload) spotify.refreshNow();
+    if (!e.payload && folderChanged) refresh();
   });
   // Catch up with Spotify as soon as Petal is on screen again.
   document.addEventListener("visibilitychange", () => {

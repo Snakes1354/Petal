@@ -3,10 +3,11 @@
   import Icon from "./Icon.svelte";
   import SongList from "./SongList.svelte";
   import CardRow from "./CardRow.svelte";
+  import DuplicatesView from "./DuplicatesView.svelte";
   import { app } from "$lib/state.svelte";
   import { player } from "$lib/player.svelte";
 
-  let { list }: { list: "songs" | "artists" | "albums" | "liked" } = $props();
+  let { list }: { list: "songs" | "artists" | "albums" | "liked" | "duplicates" } = $props();
   let query = $state("");
   // Search after a short pause in typing, not on every key.
   let q = $state("");
@@ -30,6 +31,7 @@
     { id: "artists", label: "Artists" },
     { id: "albums", label: "Albums" },
     { id: "liked", label: "Liked Files" },
+    { id: "duplicates", label: "Duplicates" },
   ] as const;
 </script>
 
@@ -40,10 +42,12 @@
         <button role="tab" aria-selected={list === t.id} class:active={list === t.id} onclick={() => app.go({ kind: "files", list: t.id })}>{t.label}</button>
       {/each}
     </div>
+    {#if list !== "duplicates"}
     <label class="search">
       <Icon name="search" size={16} />
       <input placeholder="Search your music files" aria-label="Search your music files" bind:value={query} />
     </label>
+    {/if}
   </div>
 
   <div class="title-row">
@@ -60,7 +64,9 @@
     {/if}
   </div>
 
-  {#if list === "songs" || list === "liked"}
+  {#if list === "duplicates"}
+    <DuplicatesView />
+  {:else if list === "songs" || list === "liked"}
     <SongList files={songs} single={!!q} empty={list === "liked" ? "Press ♥ on a song to add it to Liked Files." : q ? "No songs match your search." : "No music files found. Choose your Music Folder in Settings."} />
   {:else}
     <div class="cards">

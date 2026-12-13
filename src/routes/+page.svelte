@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { convertFileSrc } from "@tauri-apps/api/core";
+  import { convertFileSrc, invoke } from "@tauri-apps/api/core";
   import { app } from "$lib/state.svelte";
   import { player } from "$lib/player.svelte";
   import { applyShortcuts, listenToSystem } from "$lib/system";
@@ -19,11 +19,13 @@
   import StatsView from "$lib/components/StatsView.svelte";
   import SettingsView from "$lib/components/SettingsView.svelte";
   import NowPlaying from "$lib/components/NowPlaying.svelte";
+  import EditDetails from "$lib/components/EditDetails.svelte";
   import MiniPlayer from "$lib/components/MiniPlayer.svelte";
   import SpotifyPage from "$lib/components/SpotifyPage.svelte";
   import { spotify } from "$lib/spotify.svelte";
   import { updates } from "$lib/updates.svelte";
   import "$lib/controls.svelte";
+  import { audioGraph } from "$lib/audiograph";
 
   onMount(async () => {
     await listenToSystem();
@@ -35,6 +37,19 @@
     updates.checkSoon();
     await applyShortcuts();
     window.addEventListener("beforeunload", () => player.saveSession());
+  });
+
+  // Auto-refresh: Rust watches the Music Folder while it's turned on.
+  $effect(() => {
+    if (!app.ready) return;
+    invoke("watch_music_folder", { folder: app.settings.watchFolder ? app.settings.musicFolder : null }).catch(() => {});
+  });
+
+  // The Equalizer follows Settings (the sound path is only built once it's turned on).
+  $effect(() => {
+    if (!app.ready) return;
+    const gains = [...app.settings.eqGains];
+    if (app.settings.eqOn || audioGraph.built) audioGraph.setEq(app.settings.eqOn, gains);
   });
 
   // The look goes on the page as colour and size names every part uses.
@@ -105,6 +120,11 @@
         </div>
         {#if app.nowPlayingOpen}
           <NowPlaying />
+        {/if}
+        {#if app.editingPath}
+          {#key app.editingPath}
+            <EditDetails path={app.editingPath} onclose={() => (app.editingPath = null)} />
+          {/key}
         {/if}
       </main>
     </div>

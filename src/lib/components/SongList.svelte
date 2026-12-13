@@ -51,7 +51,7 @@
   function openMenu(e: MouseEvent, file: LocalFile) {
     e.stopPropagation();
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-    menu = { file, x: Math.min(r.left, window.innerWidth - 240), y: Math.min(r.bottom, window.innerHeight - 280) };
+    menu = { file, x: Math.min(r.left, window.innerWidth - 240), y: Math.min(r.bottom, window.innerHeight - 320) };
   }
   function closeMenu() {
     menu = null;
@@ -112,6 +112,7 @@
     <button role="menuitem" onclick={() => { player.playNext(m.file); closeMenu(); }}>Play next</button>
     <button role="menuitem" onclick={() => { app.go({ kind: "artist", name: m.file.artist }); closeMenu(); }}>Go to artist</button>
     <button role="menuitem" onclick={() => { app.go({ kind: "album", name: m.file.album, artist: m.file.artist }); closeMenu(); }}>Go to album</button>
+    <button role="menuitem" onclick={() => { app.editingPath = m.file.path; closeMenu(); }}>Edit details…</button>
     {#if playlistId}
       <button role="menuitem" onclick={() => { app.removeFromPlaylist(playlistId, m.file.path); closeMenu(); }}>Remove from this playlist</button>
     {/if}

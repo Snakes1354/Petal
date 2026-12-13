@@ -1,9 +1,11 @@
 mod covers_online;
 mod discord;
+mod edit_details;
 mod library;
 mod resting;
 mod spotify;
 mod storage;
+mod watcher;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -208,6 +210,7 @@ pub fn run() {
         })
         .manage(resting_state.clone())
         .manage(discord_state.clone())
+        .manage(watcher::WatchState::default())
         .setup(move |app| {
             // The window starts hidden (see tauri.conf.json) and is shown here,
             // unless Petal is reopening in the tray after an update.
@@ -243,9 +246,13 @@ pub fn run() {
             library::scan_music_folder,
             library::allow_picture,
             library::song_lyrics,
+            library::move_to_recycle_bin,
             covers_online::find_missing_covers,
             covers_online::clear_found_covers,
             discord::set_discord_status,
+            watcher::watch_music_folder,
+            edit_details::song_details,
+            edit_details::save_song_details,
             resting::set_auto_rest,
             resting::set_rest_games,
             resting::open_programs,
