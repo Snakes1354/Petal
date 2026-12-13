@@ -49,7 +49,7 @@ Download the newest `-setup.exe` from the **Releases** page of this repository (
 
 Windows may say **"Windows protected your PC"** the first time, because the app isn't signed with a paid certificate. Click **More info**, then **Run anyway**. If **Smart App Control** blocks it, it has to be turned off to run Petal (Windows Security → App & browser control).
 
-After that, Petal updates itself. It looks for a new version when it opens and every few hours, downloads it quietly, and installs it when you quit Petal or when no music from your files is playing and you haven't touched Petal for a few minutes. Petal then opens again by itself (back in the tray if that's where it was). To choose for yourself instead, turn off **Settings → Updates → Install updates by itself**; **Check for updates** and **Restart now** are there too.
+After that, Petal updates itself. It looks for a new version when it opens and every few hours, downloads it quietly, and installs it when you quit Petal or when no music from your files is playing and you haven't touched Petal for a few minutes. It installs fully in the background: no installer window pops up, and Petal opens again by itself (back in the tray if that's where it was). To choose for yourself instead, turn off **Settings → Updates → Install updates by itself**; **Check for updates** and **Restart now** are there too.
 
 Test builds of every change are also under the **Actions** tab (click a run, then **Petal-Windows-installer** under Artifacts).
 

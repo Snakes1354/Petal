@@ -1,4 +1,4 @@
-Petal now updates itself (this is the first version installed that way). From this version on, new versions download quietly and install when you're not using Petal (or when you quit it). You can turn this off in Settings → Updates.
+Petal now updates itself (this is the first version installed that way). From this version on, new versions download quietly and install in the background when you're not using Petal (or when you quit it), with no installer window popping up. You can turn this off in Settings → Updates.
 
 New in 0.5.0:
 - Petal Wrapped (button on the Stats page): your year in Petal, one card at a time: listening time, top song, top artists, top album, busiest month and more. Use the arrow keys, swipe, or press Next

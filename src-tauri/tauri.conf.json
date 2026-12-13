@@ -57,7 +57,7 @@
         "https://github.com/Snakes1354/tune/releases/latest/download/latest.json"
       ],
       "windows": {
-        "installMode": "passive"
+        "installMode": "quiet"
       }
     }
   }

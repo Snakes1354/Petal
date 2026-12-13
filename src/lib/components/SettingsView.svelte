@@ -665,7 +665,7 @@
       <input type="checkbox" class="toggle" aria-label="Look for updates" checked={app.settings.checkForUpdates} onchange={(e) => set("checkForUpdates", e.currentTarget.checked)} />
     </div>
     <div class="row">
-      <span>Install updates by itself <small class="muted">downloads quietly, then installs when no music from your files is playing and you haven't touched Petal for a few minutes, or when you quit</small></span>
+      <span>Install updates by itself <small class="muted">downloads quietly, then installs when no music from your files is playing and you haven't touched Petal for a few minutes, or when you quit. Nothing pops up while it installs</small></span>
       <input type="checkbox" class="toggle" aria-label="Install updates by itself" disabled={!app.settings.checkForUpdates} checked={app.settings.autoInstallUpdates} onchange={(e) => set("autoInstallUpdates", e.currentTarget.checked)} />
     </div>
   </section>

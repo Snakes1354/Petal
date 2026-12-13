@@ -5,8 +5,9 @@
 // With "Install updates by itself" on (the default), a new version is
 // downloaded quietly and installed at a moment it can't get in the way:
 // when Petal is quit, or once no Local File is playing, no game is in front
-// and nobody has touched Petal for a few minutes. Petal then closes and
-// opens again by itself, back in the tray if that's where it was.
+// and nobody has touched Petal for a few minutes. The installer runs silently
+// (no window), then Petal opens again by itself, back in the tray if that's
+// where it was.
 
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { invoke } from "@tauri-apps/api/core";
