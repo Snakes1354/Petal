@@ -6,14 +6,20 @@
   import Cover from "./Cover.svelte";
   import { app, formatTime } from "$lib/state.svelte";
   import { player } from "$lib/player.svelte";
+  import { stats } from "$lib/stats.svelte";
+  import { SONG_SORTS, sortSongs, formatLabel, type SongSort, type SongSortBy } from "$lib/songSort";
   import type { LocalFile } from "$lib/types";
 
   let {
-    files,
+    files: all,
     playlistId = null,
     showAlbum = true,
     empty = "No songs here yet.",
     single = false,
+    listKey = null,
+    customLabel = "Custom order",
+    likedFilter = true,
+    shown = $bindable(),
   }: {
     files: LocalFile[];
     playlistId?: string | null;
@@ -21,7 +27,64 @@
     empty?: string;
     /** Search results: clicking a song plays just that song, not the songs below it. */
     single?: boolean;
+    /** Where this list's sort is remembered; without one it's forgotten when you leave. */
+    listKey?: string | null;
+    /** What the list's own order is called in the sort menu. */
+    customLabel?: string;
+    /** Offer "Liked only" (pointless on Liked Files itself). */
+    likedFilter?: boolean;
+    /** The songs as shown (sorted and filtered), for the page's Play button. */
+    shown?: LocalFile[];
   } = $props();
+
+  // ---- Sort and filter ----
+  let looseSort = $state<SongSort>({ by: "custom", desc: false });
+  const sort = $derived(listKey ? app.listSort(listKey) : looseSort);
+  function setSort(s: SongSort) {
+    if (listKey) app.setListSort(listKey, s);
+    else looseSort = s;
+  }
+  function pickSort(by: SongSortBy) {
+    setSort({ by, desc: SONG_SORTS.find((s) => s.id === by)?.desc ?? false });
+  }
+  /** Clicking a column name: A→Z, then Z→A, then back to the list's own order. */
+  function clickHead(by: SongSortBy) {
+    const first = SONG_SORTS.find((s) => s.id === by)?.desc ?? false;
+    if (sort.by !== by) setSort({ by, desc: first });
+    else if (sort.desc === first) setSort({ by, desc: !first });
+    else setSort({ by: "custom", desc: false });
+  }
+  function ariaSort(by: SongSortBy) {
+    return sort.by === by ? (sort.desc ? "descending" : "ascending") : "none";
+  }
+
+  let likedOnly = $state(false);
+  let format = $state("");
+  // A different list starts unfiltered.
+  let lastList = "";
+  $effect.pre(() => {
+    const id = listKey ?? `${playlistId}`;
+    if (id !== lastList) {
+      lastList = id;
+      likedOnly = false;
+      format = "";
+    }
+  });
+  const formats = $derived([...new Set(all.map((f) => formatLabel(f.format)))].sort());
+  const filtered = $derived(
+    likedOnly || format
+      ? all.filter((f) => (!likedOnly || app.likedSet.has(f.path)) && (!format || formatLabel(f.format) === format))
+      : all,
+  );
+  const files = $derived(sortSongs(filtered, sort, () => stats.perFile()));
+  $effect.pre(() => {
+    shown = files;
+  });
+  const isFiltered = $derived(likedOnly || !!format);
+  function clearFilters() {
+    likedOnly = false;
+    format = "";
+  }
 
   function playAt(i: number) {
     if (single) player.playOne(files[i]);
@@ -60,12 +123,48 @@
 
 <svelte:window onclick={closeMenu} onkeydown={(e) => e.key === "Escape" && closeMenu()} />
 
-{#if files.length === 0}
+{#if all.length === 0}
   <p class="empty muted">{empty}</p>
 {:else}
-  <div class="head" style="grid-template-columns:{mainCols} {sideCols}">
-    {#if cols.number}<span>#</span>{/if}<span>Title</span>{#if withAlbum}<span>Album</span>{/if}<span></span>{#if cols.time}<span class="r">Time</span>{/if}<span></span>
+  <div class="tools">
+    <label class="sortby">
+      <Icon name="sort" size={15} />
+      <span class="sr">Sort by</span>
+      <select aria-label="Sort by" value={sort.by} onchange={(e) => pickSort(e.currentTarget.value as SongSortBy)}>
+        {#each SONG_SORTS as s (s.id)}
+          <option value={s.id}>{s.id === "custom" ? customLabel : s.label}</option>
+        {/each}
+      </select>
+    </label>
+    <button
+      class="icon-btn dir"
+      aria-label={sort.desc ? "Order: reversed. Click to put it back" : "Order: normal. Click to reverse"}
+      title="Reverse the order"
+      onclick={() => setSort({ by: sort.by, desc: !sort.desc })}>
+      <Icon name={sort.desc ? "down" : "up"} size={15} />
+    </button>
+    {#if likedFilter}
+      <button class="pill small" class:active={likedOnly} aria-pressed={likedOnly} onclick={() => (likedOnly = !likedOnly)}>
+        <Icon name={likedOnly ? "heartFilled" : "heart"} size={13} />Liked only
+      </button>
+    {/if}
+    {#if formats.length > 1 || format}
+      <select class="small" aria-label="File type" bind:value={format}>
+        <option value="">All file types</option>
+        {#each formats as f (f)}<option value={f}>{f} only</option>{/each}
+      </select>
+    {/if}
+    {#if isFiltered}
+      <span class="count muted" role="status">Showing {files.length} of {all.length}</span>
+      <button class="link" onclick={clearFilters}>Clear filters</button>
+    {/if}
   </div>
+  <div class="head" style="grid-template-columns:{mainCols} {sideCols}">
+    {#if cols.number}<span>#</span>{/if}<span aria-sort={ariaSort("title")}><button class="hbtn" class:on={sort.by === "title"} onclick={() => clickHead("title")}>Title{#if sort.by === "title"}<Icon name={sort.desc ? "down" : "up"} size={12} />{/if}</button></span>{#if withAlbum}<span aria-sort={ariaSort("album")}><button class="hbtn" class:on={sort.by === "album"} onclick={() => clickHead("album")}>Album{#if sort.by === "album"}<Icon name={sort.desc ? "down" : "up"} size={12} />{/if}</button></span>{/if}<span></span>{#if cols.time}<span class="r" aria-sort={ariaSort("time")}><button class="hbtn" class:on={sort.by === "time"} onclick={() => clickHead("time")}>{#if sort.by === "time"}<Icon name={sort.desc ? "down" : "up"} size={12} />{/if}Time</button></span>{/if}<span></span>
+  </div>
+  {#if files.length === 0}
+    <p class="empty muted">No songs match these filters. <button class="link" onclick={clearFilters}>Clear filters</button></p>
+  {/if}
   <div class="scroller" bind:clientHeight={height} onscroll={(e) => (scrollTop = e.currentTarget.scrollTop)}>
     <div style="height:{files.length * rowH}px;position:relative">
       {#each visible as { f, i } (f.path + i)}
@@ -129,6 +228,73 @@
 <style>
   .empty {
     padding: 24px 12px;
+  }
+  .tools {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 12px 10px;
+    font-size: 13px;
+  }
+  .sortby {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .tools select {
+    height: 30px;
+    padding: 0 8px;
+    border-radius: calc(8px * var(--r, 1));
+    border: 1px solid var(--line);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 13px;
+  }
+  .dir {
+    width: 28px;
+    height: 28px;
+  }
+  .pill.small {
+    font-size: 12px;
+    padding: 4px 10px;
+  }
+  .pill.active {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .count {
+    margin-left: 4px;
+  }
+  .link {
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--accent);
+    font-size: 13px;
+    text-decoration: underline;
+  }
+  .hbtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    border: 0;
+    background: none;
+    padding: 0;
+    color: inherit;
+    font-size: inherit;
+  }
+  .hbtn:hover,
+  .hbtn.on {
+    color: var(--text);
   }
   .head,
   .row {

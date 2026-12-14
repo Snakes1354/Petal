@@ -105,7 +105,7 @@ pub struct Offline;
 
 pub fn client(proxy: bool) -> reqwest::Client {
     let mut b = reqwest::Client::builder()
-        .user_agent(concat!("Petal/", env!("CARGO_PKG_VERSION"), " ( https://github.com/Snakes1354/Tune )"))
+        .user_agent(concat!("Petal/", env!("CARGO_PKG_VERSION"), " (https://github.com/Snakes1354/Petal)"))
         .timeout(Duration::from_secs(20));
     if !proxy {
         b = b.no_proxy();
@@ -385,7 +385,7 @@ mod tests {
         assert!(log.iter().any(|l| l.contains("/release-group/rg-none/front-500")));
         // The ":" in the name was made plain, and Petal says who it is.
         assert!(log.iter().any(|l| l.contains("\"Close\\: Call\"")), "{log:#?}");
-        assert!(log.iter().all(|l| l.contains("Petal/") && l.contains("github.com/Snakes1354/Tune")));
+        assert!(log.iter().all(|l| l.contains("Petal/") && l.contains("github.com/Snakes1354/Petal")));
 
         // Second time: nothing is asked again (found, or tried lately).
         let before = log.len();

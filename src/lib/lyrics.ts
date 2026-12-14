@@ -68,12 +68,31 @@ export function currentLine(lyrics: Lyrics, secs: number): number {
 
 const cache = new Map<string, Lyrics | null>();
 
-/** Lyrics for a Local File (from a .lrc file beside it, or inside it), remembered for the last few songs. */
-export async function lyricsFor(path: string): Promise<Lyrics | null> {
-  if (cache.has(path)) return cache.get(path)!;
-  const text = await invoke<string | null>("song_lyrics", { path }).catch(() => null);
-  const lyrics = text ? parseLyrics(text) : null;
+function remember(path: string, lyrics: Lyrics | null) {
   cache.set(path, lyrics && lyrics.lines.length ? lyrics : null);
   if (cache.size > 20) cache.delete(cache.keys().next().value!);
   return cache.get(path)!;
+}
+
+/** Lyrics for a Local File (from a .lrc file beside it, inside it, or found online before), remembered for the last few songs. */
+export async function lyricsFor(path: string): Promise<Lyrics | null> {
+  if (cache.has(path)) return cache.get(path)!;
+  const text = await invoke<string | null>("song_lyrics", { path }).catch(() => null);
+  return remember(path, text ? parseLyrics(text) : null);
+}
+
+/** What asking LRCLIB came to (see lyrics_online.rs). */
+export type OnlineOutcome =
+  | { kind: "found"; text: string }
+  | { kind: "none" | "skipped" | "unknown" | "offline" };
+
+/**
+ * Asks LRCLIB for a song's lyrics. `force`: ask even if it was asked
+ * recently and had none (the user pressed "Look online").
+ */
+export async function lyricsOnline(path: string, force: boolean): Promise<{ lyrics: Lyrics | null; outcome: OnlineOutcome["kind"] }> {
+  const res = await invoke<OnlineOutcome>("find_lyrics_online", { path, force }).catch((): OnlineOutcome => ({ kind: "offline" }));
+  if (res.kind !== "found") return { lyrics: null, outcome: res.kind };
+  const lyrics = remember(path, parseLyrics(res.text));
+  return { lyrics, outcome: lyrics ? "found" : "none" };
 }

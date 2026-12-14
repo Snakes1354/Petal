@@ -15,7 +15,8 @@ import { spotify } from "./spotify.svelte";
 import { updates } from "./updates.svelte";
 import type { ShortcutAction } from "./types";
 
-const MINI_SIZE = { w: 440, h: 84 };
+/** The Mini-Player window, before the "Size" setting is applied. */
+const MINI_SIZES = { small: { w: 480, h: 84 }, large: { w: 460, h: 244 } };
 const MIN_FULL = { w: 900, h: 600 };
 let sizeBeforeMini: LogicalSize | null = null;
 
@@ -71,13 +72,26 @@ export async function enterMini() {
   sizeBeforeMini = (await w.innerSize()).toLogical(scale);
   app.nowPlayingOpen = false;
   app.mini = true;
-  // Grow with the "Size" setting so the Mini-Player's contents still fit.
-  const z = app.settings.scale;
-  const size = new LogicalSize(Math.round(MINI_SIZE.w * z), Math.round(MINI_SIZE.h * z));
-  await w.setMinSize(size);
-  await w.setSize(size);
+  await sizeMini();
   await w.setResizable(false);
   await w.setAlwaysOnTop(true);
+}
+
+async function sizeMini() {
+  const w = getCurrentWindow();
+  // Grow with the "Size" setting so the Mini-Player's contents still fit.
+  const z = app.settings.scale;
+  const m = MINI_SIZES[app.settings.miniSize] ?? MINI_SIZES.small;
+  const size = new LogicalSize(Math.round(m.w * z), Math.round(m.h * z));
+  await w.setMinSize(size);
+  await w.setSize(size);
+}
+
+/** Small (a slim bar) or Large (bigger art, volume and the next song). */
+export async function setMiniSize(size: "small" | "large") {
+  app.settings.miniSize = size;
+  app.saveSettings();
+  if (app.mini) await sizeMini().catch(() => {});
 }
 
 export async function leaveMini() {

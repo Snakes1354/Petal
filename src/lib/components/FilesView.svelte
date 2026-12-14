@@ -20,6 +20,7 @@
   });
   const match = (...parts: string[]) => !q || parts.some((p) => p.toLowerCase().includes(q));
 
+  let shown = $state<import("$lib/types").LocalFile[] | undefined>();
   const songs = $derived.by(() => {
     // The library is sorted once (in app.sortedFiles); searching only filters.
     const base = list === "liked" ? app.filesFor(app.data.likedFiles) : app.sortedFiles;
@@ -60,14 +61,14 @@
       </p>
     </div>
     {#if (list === "songs" || list === "liked") && songs.length > 0}
-      <button class="pill primary" onclick={() => player.playList(songs)}><Icon name="play" size={14} />Play all</button>
+      <button class="pill primary" onclick={() => player.playList(shown ?? songs)}><Icon name="play" size={14} />Play all</button>
     {/if}
   </div>
 
   {#if list === "duplicates"}
     <DuplicatesView />
   {:else if list === "songs" || list === "liked"}
-    <SongList files={songs} single={!!q} empty={list === "liked" ? "Press ♥ on a song to add it to Liked Files." : q ? "No songs match your search." : "No music files found. Choose your Music Folder in Settings."} />
+    <SongList files={songs} listKey={q ? null : `files:${list}`} bind:shown likedFilter={list !== "liked"} customLabel={list === "liked" ? "Recently liked" : "Artist, then album"} single={!!q} empty={list === "liked" ? "Press ♥ on a song to add it to Liked Files." : q ? "No songs match your search." : "No music files found. Choose your Music Folder in Settings."} />
   {:else}
     <div class="cards">
       {#if list === "artists"}

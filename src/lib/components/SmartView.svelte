@@ -1,8 +1,8 @@
 <script lang="ts">
   // One Smart Playlist: its rules in words, and the songs that match them now.
   import Icon from "./Icon.svelte";
-  import Cover from "./Cover.svelte";
   import SongList from "./SongList.svelte";
+  import PlaylistCover from "./PlaylistCover.svelte";
   import { app } from "$lib/state.svelte";
   import { player } from "$lib/player.svelte";
   import { exportPlaylist } from "$lib/playlistFiles";
@@ -11,6 +11,7 @@
 
   let { id }: { id: string } = $props();
 
+  let shown = $state<import("$lib/types").LocalFile[] | undefined>();
   const pl = $derived(app.data.smartPlaylists.find((p) => p.id === id));
 
   // Play counts change as you listen; the list catches up once a minute
@@ -32,7 +33,7 @@
 
 <div class="page">
   <div class="header">
-    <Cover path={files[0]?.path} size={150} radius={14} />
+    <PlaylistCover id={pl?.id} {files} editable={!!pl} />
     <div class="info">
       <span class="kicker">Smart Playlist</span>
       <h1 class="ellipsis">{pl?.name ?? "Playlist not found"}</h1>
@@ -48,7 +49,7 @@
           {/if}
         </p>
         <div class="actions">
-          <button class="pill primary" disabled={files.length === 0} onclick={() => player.playList(files)}><Icon name="play" size={14} />Play</button>
+          <button class="pill primary" disabled={files.length === 0} onclick={() => player.playList(shown ?? files)}><Icon name="play" size={14} />Play</button>
           <button class="pill" onclick={() => (app.smartEditor = { id })}>Edit rules</button>
           <button class="pill" disabled={files.length === 0} title="Save the songs it holds now as a playlist file other music apps can open" onclick={() => exportPlaylist(pl.name, files)}><Icon name="export" size={14} />Export…</button>
           {#if confirmDelete}
@@ -62,7 +63,7 @@
     </div>
   </div>
 
-  <SongList {files} empty={pl ? "No songs match these rules yet." : "This Smart Playlist was deleted."} />
+  <SongList {files} listKey="smart:{id}" bind:shown customLabel="Smart Playlist order" empty={pl ? "No songs match these rules yet." : "This Smart Playlist was deleted."} />
 </div>
 
 <style>

@@ -1,15 +1,19 @@
 <script lang="ts">
   import { controls } from "$lib/controls.svelte";
-  import { currentLine, lyricsFor, type Lyrics } from "$lib/lyrics";
+  import { app } from "$lib/state.svelte";
+  import { currentLine, lyricsFor, lyricsOnline, type Lyrics, type OnlineOutcome } from "$lib/lyrics";
 
   const now = $derived(controls.now);
   const path = $derived(now?.source === "local" ? now.coverPath : null);
 
   let lyrics = $state.raw<Lyrics | null>(null);
   let loading = $state(false);
+  /** Asking LRCLIB: "looking", or what it came to. */
+  let online = $state<"looking" | OnlineOutcome["kind"] | null>(null);
   $effect(() => {
     const p = path;
     lyrics = null;
+    online = null;
     if (!p) return;
     loading = true;
     let stale = false;
@@ -17,9 +21,19 @@
       if (stale) return;
       lyrics = l;
       loading = false;
+      // Find Lyrics Online (Settings → Music Folder and covers).
+      if (!l && app.settings.lyricsOnline) look(p, false, () => stale);
     });
     return () => (stale = true);
   });
+
+  async function look(p: string, force: boolean, isStale = () => p !== path) {
+    online = "looking";
+    const res = await lyricsOnline(p, force);
+    if (isStale()) return;
+    lyrics = res.lyrics;
+    online = res.outcome;
+  }
 
   // The song's place is only updated once a second, so in between it is
   // worked out from the clock, and lines light up on time.
@@ -62,11 +76,27 @@
     <p class="note">Lyrics show for songs in My Files. Spotify doesn't let other apps show its lyrics, so for Spotify songs use the lyrics in the Spotify app.</p>
   {:else if loading}
     <p class="note">Looking for lyrics…</p>
+  {:else if online === "looking"}
+    <p class="note">Looking for lyrics online…</p>
   {:else if !lyrics}
-    <p class="note">
-      No lyrics for this song.<br />
-      <small>To add some, put a lyrics file with the same name next to the song (for example "My Song.lrc" next to "My Song.mp3"), or add lyrics to the song's details in a tag editor.</small>
-    </p>
+    <div class="note">
+      {#if online === "none" || online === "skipped"}
+        No lyrics found online for this song either.
+      {:else if online === "offline"}
+        Couldn't reach the lyrics site (no internet?).
+      {:else if online === "unknown"}
+        No lyrics for this song, and it can't be looked up online because its artist isn't known.
+      {:else}
+        No lyrics for this song.
+      {/if}
+      {#if path && online !== "unknown"}
+        <div><button class="look" onclick={() => path && look(path, true)}>{online === "offline" ? "Try again" : online === "none" || online === "skipped" ? "Look again" : "Look online"}</button></div>
+      {/if}
+      <small>
+        {#if !online}"Look online" asks LRCLIB, a free lyrics site, sending the song's title, artist, album and length.<br />{/if}
+        You can also put a lyrics file with the same name next to the song (for example "My Song.lrc" next to "My Song.mp3"), or add lyrics to the song's details in a tag editor.
+      </small>
+    </div>
   {:else if lyrics.synced}
     <div class="pad"></div>
     {#each lyrics.lines as line, i (i)}
@@ -134,6 +164,24 @@
     font-size: 18px;
     color: rgba(255, 255, 255, 0.85);
     line-height: 1.5;
+  }
+  .note small {
+    display: block;
+    margin-top: 12px;
+  }
+  .look {
+    margin-top: 14px;
+    padding: 8px 18px;
+    border-radius: calc(18px * var(--r, 1));
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .look:hover {
+    background: rgba(255, 255, 255, 0.22);
   }
   .note small {
     font-size: 14px;

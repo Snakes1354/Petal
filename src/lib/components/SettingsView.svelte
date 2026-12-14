@@ -9,7 +9,7 @@
   import { getVersion } from "@tauri-apps/api/app";
   import { updates } from "$lib/updates.svelte";
   import { cleanSettings, cleanGames } from "$lib/state.svelte";
-  import { applyShortcuts, setCloseToTray, setStartWithWindows } from "$lib/system";
+  import { applyShortcuts, setCloseToTray, setMiniSize, setStartWithWindows } from "$lib/system";
   import { covers } from "$lib/covers.svelte";
   import { EQ_BAND_NAMES, EQ_MAX_DB, EQ_PRESETS } from "$lib/audiograph";
   import { validAppId } from "$lib/discord.svelte";
@@ -407,6 +407,14 @@
         {/each}
       </div>
     </div>
+    <div class="row">
+      <span>Mini-Player <small class="muted">Small is a slim bar. Large adds a bigger cover, volume and the next song. You can also switch with the arrow button on the Mini-Player</small></span>
+      <div class="choices" role="group" aria-label="Mini-Player size">
+        {#each [["small", "Small"], ["large", "Large"]] as const as [id, label]}
+          <button class="pill" class:primary={app.settings.miniSize === id} aria-pressed={app.settings.miniSize === id} onclick={() => setMiniSize(id)}>{label}</button>
+        {/each}
+      </div>
+    </div>
     <p class="muted note">To rearrange or hide Home sections, click Customize Home on the Home page.</p>
   </section>
 
@@ -575,6 +583,10 @@
         </div>
       </div>
     {/if}
+    <div class="row">
+      <span>Find lyrics online <small class="muted">when a song from My Files has no lyrics, Petal asks LRCLIB, a free lyrics site, as the song plays with lyrics shown. This sends the song's title, artist, album and length (nothing else) to lrclib.net. Found lyrics are kept on this PC; your music files aren't changed. Without this, you can still press "Look online" on a song with no lyrics</small></span>
+      <input type="checkbox" class="toggle" aria-label="Find lyrics online" checked={app.settings.lyricsOnline} onchange={(e) => set("lyricsOnline", e.currentTarget.checked)} />
+    </div>
   </section>
 
   <section class="glass-pane" id="settings-keys">

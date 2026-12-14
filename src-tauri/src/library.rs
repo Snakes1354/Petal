@@ -289,7 +289,8 @@ pub fn shrink_picture(bytes: &[u8], size: u32) -> Option<Vec<u8>> {
 }
 
 /// Lyrics for a Local File: a ".lrc" (or ".txt") file with the same name
-/// next to the song first, then lyrics saved inside the file. Synced
+/// next to the song first, then lyrics saved inside the file, then ones
+/// found online earlier. Synced
 /// lyrics have "[mm:ss.xx]" times in front of lines; the frontend works
 /// that out. `None` means the song has no lyrics.
 pub fn find_lyrics(audio: &Path) -> Option<String> {
@@ -308,18 +309,19 @@ pub fn find_lyrics(audio: &Path) -> Option<String> {
             }
         }
     }
-    let tagged = Probe::open(audio)
+    let inside = Probe::open(audio)
         .and_then(|p| p.options(ParseOptions::new().read_properties(false).read_cover_art(false)).read())
-        .ok()?;
-    tagged
-        .tags()
-        .iter()
-        .find_map(|t| {
-            // MP3 files keep them as "UnsyncLyrics"; FLAC, M4A and others as "Lyrics".
-            [ItemKey::Lyrics, ItemKey::UnsyncLyrics]
-                .into_iter()
-                .find_map(|k| t.get_string(k).filter(|s| !s.trim().is_empty()).map(|s| s.to_string()))
-        })
+        .ok()
+        .and_then(|tagged| {
+            tagged.tags().iter().find_map(|t| {
+                // MP3 files keep them as "UnsyncLyrics"; FLAC, M4A and others as "Lyrics".
+                [ItemKey::Lyrics, ItemKey::UnsyncLyrics]
+                    .into_iter()
+                    .find_map(|k| t.get_string(k).filter(|s| !s.trim().is_empty()).map(|s| s.to_string()))
+            })
+        });
+    // Last, lyrics found online earlier (Find Lyrics Online).
+    inside.or_else(|| crate::lyrics_online::found_for(audio))
 }
 
 #[tauri::command]

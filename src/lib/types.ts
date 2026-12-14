@@ -1,4 +1,5 @@
 import type { SmartPlaylist } from "./smart";
+import type { SongSort } from "./songSort";
 
 // Shapes shared across the app. Names follow GLOSSARY.md.
 
@@ -112,8 +113,12 @@ export interface Settings {
   resumeLongerThan: number;
   /** How fast songs from My Files play: 0.5 to 2 (1 is normal). */
   speed: number;
+  /** The Mini-Player: a slim bar, or a larger one with volume and the next song. */
+  miniSize: "small" | "large";
   /** Show lyrics on Now Playing when the song has them. */
   showLyrics: boolean;
+  /** Ask LRCLIB for lyrics of songs that have none (Find Lyrics Online). */
+  lyricsOnline: boolean;
   /** The Equalizer (for Local Files). */
   eqOn: boolean;
   /** Which preset is picked, or "custom". */
@@ -162,6 +167,10 @@ export interface SavedData {
   notDuplicates: string[];
   /** Where the user stopped in long songs (path → seconds), to carry on from there. */
   resumeAt: Record<string, number>;
+  /** How each song list is sorted (list → sort); lists not in here keep their own order. */
+  listSorts: Record<string, SongSort>;
+  /** Pictures chosen for playlists (playlist id → the saved copy); others show a collage of their covers. */
+  playlistPictures: Record<string, string>;
 }
 
 /** Where the user left off, restored when Petal opens. */
@@ -334,7 +343,9 @@ export const DEFAULT_SETTINGS: Settings = {
   gapless: true,
   resumeLongerThan: 20,
   speed: 1,
+  miniSize: "small",
   showLyrics: false,
+  lyricsOnline: false,
   eqOn: false,
   eqPreset: "flat",
   eqGains: [0, 0, 0, 0, 0],
@@ -389,7 +400,7 @@ export const LOOK_KEYS = [
   "showGreeting",
 ] as const satisfies readonly (keyof Settings)[];
 
-export const DEFAULT_DATA: SavedData = { likedFiles: [], filePlaylists: [], smartPlaylists: [], recentlyPlayed: [], notDuplicates: [], resumeAt: {} };
+export const DEFAULT_DATA: SavedData = { likedFiles: [], filePlaylists: [], smartPlaylists: [], recentlyPlayed: [], notDuplicates: [], resumeAt: {}, listSorts: {}, playlistPictures: {} };
 
 export const DEFAULT_SESSION: Session = {
   view: { kind: "home" },

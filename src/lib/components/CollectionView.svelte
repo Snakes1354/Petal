@@ -3,6 +3,7 @@
   import Icon from "./Icon.svelte";
   import Cover from "./Cover.svelte";
   import SongList from "./SongList.svelte";
+  import PlaylistCover from "./PlaylistCover.svelte";
   import { app } from "$lib/state.svelte";
   import { player } from "$lib/player.svelte";
   import { exportPlaylist } from "$lib/playlistFiles";
@@ -24,6 +25,9 @@
   const kicker = $derived(view.kind === "artist" ? "Artist" : view.kind === "album" ? `Album · ${view.artist}` : "File Playlist");
   const title = $derived(view.kind === "playlist" ? (playlist?.name ?? "Playlist not found") : view.name);
 
+  let shown = $state<LocalFile[] | undefined>();
+  const listKey = $derived(view.kind === "playlist" ? `playlist:${view.id}` : view.kind);
+
   let renaming = $state(false);
   let newName = $state("");
   let confirmDelete = $state(false);
@@ -31,7 +35,11 @@
 
 <div class="page">
   <div class="header">
-    <Cover path={files[0]?.path} size={150} radius={view.kind === "artist" ? 75 : 14} />
+    {#if view.kind === "playlist"}
+      <PlaylistCover id={playlist?.id} {files} editable={!!playlist} />
+    {:else}
+      <Cover path={files[0]?.path} size={150} radius={view.kind === "artist" ? 75 : 14} />
+    {/if}
     <div class="info">
       <span class="kicker">{kicker}</span>
       {#if renaming && playlist}
@@ -44,7 +52,7 @@
       {/if}
       <span class="muted">{files.length} song{files.length === 1 ? "" : "s"}</span>
       <div class="actions">
-        <button class="pill primary" disabled={files.length === 0} onclick={() => player.playList(files)}><Icon name="play" size={14} />Play</button>
+        <button class="pill primary" disabled={files.length === 0} onclick={() => player.playList(shown ?? files)}><Icon name="play" size={14} />Play</button>
         {#if playlist}
           <button class="pill" onclick={() => { newName = playlist.name; renaming = true; }}>Rename</button>
           <button class="pill" disabled={files.length === 0} title="Save as a playlist file other music apps can open" onclick={() => exportPlaylist(playlist.name, files)}><Icon name="export" size={14} />Export…</button>
@@ -61,6 +69,9 @@
 
   <SongList
     {files}
+    {listKey}
+    bind:shown
+    customLabel={view.kind === "playlist" ? "Playlist order" : "Album order"}
     playlistId={playlist?.id ?? null}
     showAlbum={view.kind !== "album"}
     empty={playlist ? "Add songs with the ⋯ button next to any song." : "No songs found."} />

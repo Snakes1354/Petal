@@ -75,6 +75,10 @@ _Avoid_: Fallback image
 Cover Art that Petal looked up online for an album that had none in its files or folder. Kept by Petal only; the music files are not changed. Only looked up when the user turns it on.
 _Avoid_: Downloaded art, online cover
 
+**Playlist Picture**:
+The square shown for a File Playlist or Smart Playlist: a picture the user chose for it, or else a collage of the Cover Art of its first four albums (one Cover Art if it has fewer). Petal keeps its own copy of a chosen picture.
+_Avoid_: Playlist cover (it isn't Cover Art), thumbnail
+
 **Placeholder Tile**:
 The plain music-note square shown when a song has no Cover Art anywhere.
 _Avoid_: Default image, blank cover
@@ -89,7 +93,7 @@ The strip along the bottom of the Main Window with the playing song and its cont
 _Avoid_: Footer, now playing bar
 
 **Mini-Player**:
-A small always-on-top bar showing the playing song and its controls.
+A small always-on-top window showing the playing song and its controls, in two sizes: Small (a slim bar) and Large (with volume and the next song).
 _Avoid_: Widget, compact window
 
 **Now Playing View**:
@@ -127,6 +131,14 @@ _Avoid_: Spectrum, waveform
 **Lyrics**:
 The words of the playing song, shown on the Now Playing View. Synced Lyrics carry a time for each line, so the line being sung lights up; plain lyrics are shown as text.
 _Avoid_: Subtitles, karaoke
+
+**Found Lyrics**:
+Lyrics that Petal looked up online (on LRCLIB) for a Local File that had none beside it or inside it. Kept by Petal only; the music files are not changed. Only looked up when the user asks or turns it on.
+_Avoid_: Downloaded lyrics, online lyrics
+
+**Sort Order**:
+The order a song list is shown in: its own order (a playlist's order, or album track order) or sorted by title, artist, album, length, plays or when Added, either way round. Each playlist keeps its own. Filters (Liked only, a file type) only hide songs for a while and are not kept.
+_Avoid_: Arrangement, view
 
 **Discord Status**:
 The "Listening to" line on the user's Discord profile, showing the song that is playing (nothing while paused). Off unless the user turns it on.

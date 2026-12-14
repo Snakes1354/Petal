@@ -1,5 +1,11 @@
 Petal now updates itself (this is the first version installed that way). From this version on, new versions download quietly and install in the background when you're not using Petal (or when you quit it), with no installer window popping up. You can turn this off in Settings → Updates.
 
+New in 0.9.0:
+- Sort and filter songs: every song list has a bar on top. Sort by title, artist, album, length, most played or recently added (or click the Title, Album and Time column names), flip the order with the arrow, and show only liked songs or one file type. Each playlist remembers its own sort; Play plays the songs in the order you see
+- Playlist pictures: playlists now show a collage of their album covers, or a picture of your own (point at the cover on the playlist's page → Choose picture)
+- Better Mini-Player: a seek bar, a like button and, in the new Large size, a bigger cover, song times, volume and the next song. Switch with the arrow on the Mini-Player or in Settings → Layout
+- Lyrics from the internet: for a song from My Files with no lyrics, press "Look online" to fetch them from LRCLIB, a free lyrics site, or turn on "Find lyrics online" (Settings → Music Folder and covers) to do it by itself. Only the song's title, artist, album and length are sent; your music files aren't changed
+
 New in 0.8.0:
 - Carry on where you stopped: long songs, mixes and audiobooks from My Files start again where you left off. On for songs over 20 minutes; change it in Settings → Playback. Press Previous to start from the beginning
 - Playlist files: save any File or Smart Playlist as a .m3u8 file that other music apps can open (Export… on the playlist), and bring in .m3u / .m3u8 playlists from other apps as File Playlists (the import button next to File Playlists in the sidebar). Songs are matched to your Music Folder, even when the playlist was made on another PC

@@ -21,6 +21,7 @@ import {
 } from "./types";
 import { EQ_PRESETS } from "./audiograph";
 import { cleanSmartPlaylists, type SmartPlaylist } from "./smart";
+import { cleanSorts, type SongSort } from "./songSort";
 
 /** Fills in any setting missing from an older saved file. */
 function withDefaults<T extends object>(defaults: T, loaded: unknown): T {
@@ -69,6 +70,7 @@ export function cleanSettings(loaded: unknown): Settings {
   if (typeof s.eqPreset !== "string" || (s.eqPreset !== "custom" && !(s.eqPreset in EQ_PRESETS))) s.eqPreset = "custom";
   const oneOf = <T,>(v: T, allowed: readonly T[], fallback: T) => (allowed.includes(v) ? v : fallback);
   s.resumeLongerThan = oneOf<number>(s.resumeLongerThan, RESUME_AFTER, d.resumeLongerThan);
+  s.miniSize = oneOf(s.miniSize, ["small", "large"] as const, d.miniSize);
   s.theme = oneOf(s.theme, THEMES.map((t) => t.id), d.theme);
   s.font = oneOf(s.font, FONTS.map((f) => f.id), d.font);
   s.roundness = oneOf(s.roundness, Object.keys(ROUNDNESS) as Settings["roundness"][], d.roundness);
@@ -84,7 +86,7 @@ export function cleanSettings(loaded: unknown): Settings {
   for (const k of Object.keys(d.customColours) as (keyof Settings["customColours"])[]) {
     s.customColours[k] = colour(s.customColours[k], d.customColours[k]);
   }
-  for (const k of ["compact", "effects", "glass", "sidebarCollapsed", "doubleClickToPlay", "showNextUp", "gapless", "showLyrics", "eqOn", "showVisualizer", "showGreeting", "closeToTray", "checkForUpdates", "autoInstallUpdates", "findCoversOnline", "watchFolder", "discordStatus", "autoRest", "hideSpotifyApp"] as const) {
+  for (const k of ["compact", "effects", "glass", "sidebarCollapsed", "doubleClickToPlay", "showNextUp", "gapless", "showLyrics", "lyricsOnline", "eqOn", "showVisualizer", "showGreeting", "closeToTray", "checkForUpdates", "autoInstallUpdates", "findCoversOnline", "watchFolder", "discordStatus", "autoRest", "hideSpotifyApp"] as const) {
     if (typeof s[k] !== "boolean") s[k] = d[k];
   }
   s.restGames = cleanGames(s.restGames);
@@ -224,6 +226,10 @@ class AppState {
     this.data.smartPlaylists = cleanSmartPlaylists(this.data.smartPlaylists);
     const r = this.data.resumeAt;
     this.data.resumeAt = r && typeof r === "object" && !Array.isArray(r) ? Object.fromEntries(Object.entries(r).filter(([, v]) => typeof v === "number" && v > 0)) : {};
+    this.data.listSorts = cleanSorts(this.data.listSorts);
+    const pics = this.data.playlistPictures;
+    this.data.playlistPictures =
+      pics && typeof pics === "object" && !Array.isArray(pics) ? Object.fromEntries(Object.entries(pics).filter(([, v]) => typeof v === "string" && v)) : {};
     const session = withDefaults(DEFAULT_SESSION, sess);
     const saved = q?.queue;
     if (Array.isArray(saved) && saved.every((p) => typeof p === "string")) {
@@ -312,6 +318,8 @@ class AppState {
   }
   deletePlaylist(id: string) {
     this.data.filePlaylists = this.data.filePlaylists.filter((p) => p.id !== id);
+    delete this.data.listSorts[`playlist:${id}`];
+    this.forgetPicture(id);
     if (this.view.kind === "playlist" && this.view.id === id) this.go({ kind: "files", list: "songs" });
     this.saveData();
   }
@@ -343,7 +351,42 @@ class AppState {
   }
   deleteSmartPlaylist(id: string) {
     this.data.smartPlaylists = this.data.smartPlaylists.filter((p) => p.id !== id);
+    delete this.data.listSorts[`smart:${id}`];
+    this.forgetPicture(id);
     if (this.view.kind === "smart" && this.view.id === id) this.go({ kind: "files", list: "songs" });
+    this.saveData();
+  }
+
+  // ---- Playlist Pictures ----
+  /** Saves a copy of a picture file as a playlist's picture. Returns an error message, or null. */
+  async setPlaylistPicture(id: string, file: string): Promise<string | null> {
+    try {
+      const saved = await invoke<string>("set_playlist_picture", { id, path: file });
+      this.data.playlistPictures[id] = saved;
+      this.saveData();
+      return null;
+    } catch (e) {
+      return typeof e === "string" ? e : "That picture couldn't be used.";
+    }
+  }
+  /** Back to the automatic collage of the playlist's covers. */
+  removePlaylistPicture(id: string) {
+    this.forgetPicture(id);
+    this.saveData();
+  }
+  private forgetPicture(id: string) {
+    if (!(id in this.data.playlistPictures)) return;
+    delete this.data.playlistPictures[id];
+    invoke("remove_playlist_picture", { id }).catch(() => {});
+  }
+
+  // ---- How song lists are sorted ----
+  listSort(key: string): SongSort {
+    return this.data.listSorts[key] ?? { by: "custom", desc: false };
+  }
+  setListSort(key: string, sort: SongSort) {
+    if (sort.by === "custom" && !sort.desc) delete this.data.listSorts[key];
+    else this.data.listSorts[key] = { ...sort };
     this.saveData();
   }
 

@@ -2,7 +2,9 @@ mod covers_online;
 mod discord;
 mod edit_details;
 mod library;
+mod lyrics_online;
 mod m3u;
+mod playlist_pictures;
 mod resting;
 mod spotify;
 mod storage;
@@ -220,6 +222,8 @@ pub fn run() {
             }
             build_tray(app.handle())?;
             covers_online::init(app.handle());
+            playlist_pictures::init(app.handle());
+            lyrics_online::init(app.handle());
             discord::start(discord_state.clone());
             resting::start(app.handle().clone(), resting_state.clone());
             Ok(())
@@ -256,6 +260,9 @@ pub fn run() {
             edit_details::save_song_details,
             m3u::export_playlist,
             m3u::import_playlist,
+            lyrics_online::find_lyrics_online,
+            playlist_pictures::set_playlist_picture,
+            playlist_pictures::remove_playlist_picture,
             resting::set_auto_rest,
             resting::set_rest_games,
             resting::open_programs,
