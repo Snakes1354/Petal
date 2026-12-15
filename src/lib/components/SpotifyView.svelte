@@ -2,6 +2,7 @@
   import Icon from "./Icon.svelte";
   import CardRow from "./CardRow.svelte";
   import SpotifyTrackList from "./SpotifyTrackList.svelte";
+  import SpotifyFree from "./SpotifyFree.svelte";
   import SpotifyConnect from "./SpotifyConnect.svelte";
   import { app } from "$lib/state.svelte";
   import { spotify, pickImage, playlistTotal, artistNames, type SpTrack } from "$lib/spotify.svelte";
@@ -62,7 +63,9 @@
   ] as const;
 </script>
 
-{#if spotify.checking}
+{#if spotify.free}
+  <SpotifyFree />
+{:else if spotify.checking}
   <p class="muted pad">Checking your Spotify sign-in…</p>
 {:else if !spotify.connected}
   <SpotifyConnect />

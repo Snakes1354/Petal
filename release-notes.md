@@ -1,5 +1,8 @@
 Petal now updates itself (this is the first version installed that way). From this version on, new versions download quietly and install in the background when you're not using Petal (or when you quit it), with no installer window popping up. You can turn this off in Settings → Updates.
 
+New in 0.10.0:
+- Spotify without Premium: Settings → Spotify → My Spotify account → Free (no Premium). Pick songs in the Spotify app, and Petal shows what's playing (in the player bar, Now Playing and the Mini-Player) and can play, pause and skip it, with no sign-in. Your Spotify listening still counts in Stats and Discord. Liking songs and the volume stay in the Spotify app, and playlists, Liked Songs and search are for Premium only, because Spotify only lets other apps do those for Premium accounts. Switch back to Premium any time
+
 New in 0.9.0:
 - Sort and filter songs: every song list has a bar on top. Sort by title, artist, album, length, most played or recently added (or click the Title, Album and Time column names), flip the order with the arrow, and show only liked songs or one file type. Each playlist remembers its own sort; Play plays the songs in the order you see
 - Playlist pictures: playlists now show a collage of their album covers, or a picture of your own (point at the cover on the playlist's page → Choose picture)

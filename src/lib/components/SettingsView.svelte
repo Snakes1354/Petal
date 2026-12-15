@@ -500,27 +500,43 @@
 
   <section class="glass-pane" id="settings-spotify">
     <h2>Spotify</h2>
-    {#if spotify.connected}
+    <div class="row">
+      <span>My Spotify account <small class="muted">{app.settings.spotifyPlan === "free"
+        ? "Free: pick songs in the Spotify app; Petal shows what's playing and can play, pause and skip. Your playlists, Liked Songs and search aren't shown in Petal, because Spotify only allows that with Premium"
+        : "Premium: browse your playlists, Liked Songs and search in Petal, and play them from here"}</small></span>
+      <div class="choices" role="group" aria-label="My Spotify account">
+        <button class="pill" class:primary={app.settings.spotifyPlan === "premium"} aria-pressed={app.settings.spotifyPlan === "premium"} onclick={() => spotify.setPlan("premium")}>Premium</button>
+        <button class="pill" class:primary={app.settings.spotifyPlan === "free"} aria-pressed={app.settings.spotifyPlan === "free"} onclick={() => spotify.setPlan("free")}>Free (no Premium)</button>
+      </div>
+    </div>
+    {#if app.settings.spotifyPlan === "free"}
       <div class="row">
-        <span>Signed in as <strong>{spotify.profile?.display_name ?? spotify.profile?.id}</strong>
-          {#if spotify.profile?.product && spotify.profile.product !== "premium"}<small class="error">Playing needs Spotify Premium.</small>{/if}
-        </span>
-        <button class="pill" onclick={() => spotify.signOut()}>Sign out</button>
+        <span>Spotify app <small class="muted">open it to pick what to play. Needs the Spotify app for Windows, signed in</small></span>
+        <button class="pill" onclick={() => invoke("start_spotify_app").catch((e) => (spotify.error = String(e)))}>Open Spotify app</button>
       </div>
     {:else}
+      {#if spotify.connected}
+        <div class="row">
+          <span>Signed in as <strong>{spotify.profile?.display_name ?? spotify.profile?.id}</strong>
+            {#if spotify.profile?.product && spotify.profile.product !== "premium"}<small class="error">Playing needs Spotify Premium.</small>{/if}
+          </span>
+          <button class="pill" onclick={() => spotify.signOut()}>Sign out</button>
+        </div>
+      {:else}
+        <div class="row">
+          <span>Not signed in</span>
+          <button class="pill primary" onclick={() => app.go({ kind: "spotify" })}>Connect Spotify</button>
+        </div>
+      {/if}
       <div class="row">
-        <span>Not signed in</span>
-        <button class="pill primary" onclick={() => app.go({ kind: "spotify" })}>Connect Spotify</button>
+        <span>Keep the Spotify app hidden <small class="muted">Petal plays through it; it stays out of sight</small></span>
+        <input type="checkbox" class="toggle" aria-label="Keep the Spotify app hidden" checked={app.settings.hideSpotifyApp} onchange={(e) => { set("hideSpotifyApp", e.currentTarget.checked); invoke("set_spotify_app_hidden", { hidden: e.currentTarget.checked }); }} />
+      </div>
+      <div class="row">
+        <span>Spotify app <small class="muted">open it to change its own settings</small></span>
+        <button class="pill" onclick={() => invoke("start_spotify_app").catch((e) => (spotify.error = String(e)))}>Show Spotify app</button>
       </div>
     {/if}
-    <div class="row">
-      <span>Keep the Spotify app hidden <small class="muted">Petal plays through it; it stays out of sight</small></span>
-      <input type="checkbox" class="toggle" aria-label="Keep the Spotify app hidden" checked={app.settings.hideSpotifyApp} onchange={(e) => { set("hideSpotifyApp", e.currentTarget.checked); invoke("set_spotify_app_hidden", { hidden: e.currentTarget.checked }); }} />
-    </div>
-    <div class="row">
-      <span>Spotify app <small class="muted">open it to change its own settings</small></span>
-      <button class="pill" onclick={() => invoke("start_spotify_app").catch((e) => (spotify.error = String(e)))}>Show Spotify app</button>
-    </div>
     {#if spotify.error}<p class="error">{spotify.error}</p>{/if}
   </section>
 

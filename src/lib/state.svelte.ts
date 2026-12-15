@@ -70,6 +70,7 @@ export function cleanSettings(loaded: unknown): Settings {
   if (typeof s.eqPreset !== "string" || (s.eqPreset !== "custom" && !(s.eqPreset in EQ_PRESETS))) s.eqPreset = "custom";
   const oneOf = <T,>(v: T, allowed: readonly T[], fallback: T) => (allowed.includes(v) ? v : fallback);
   s.resumeLongerThan = oneOf<number>(s.resumeLongerThan, RESUME_AFTER, d.resumeLongerThan);
+  s.spotifyPlan = oneOf(s.spotifyPlan, ["premium", "free"] as const, d.spotifyPlan);
   s.miniSize = oneOf(s.miniSize, ["small", "large"] as const, d.miniSize);
   s.theme = oneOf(s.theme, THEMES.map((t) => t.id), d.theme);
   s.font = oneOf(s.font, FONTS.map((f) => f.id), d.font);

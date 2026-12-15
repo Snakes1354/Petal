@@ -7,6 +7,7 @@ mod m3u;
 mod playlist_pictures;
 mod resting;
 mod spotify;
+mod spotify_free;
 mod storage;
 mod watcher;
 
@@ -272,6 +273,9 @@ pub fn run() {
             spotify::computer_name,
             spotify::start_spotify_app,
             spotify::set_spotify_app_hidden,
+            spotify_free::spotify_free_now,
+            spotify_free::spotify_free_cover,
+            spotify_free::spotify_free_control,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Petal");

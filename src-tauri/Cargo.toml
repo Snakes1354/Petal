@@ -1,6 +1,6 @@
 [package]
 name = "petal"
-version = "0.9.0"
+version = "0.10.0"
 description = "Petal: a light, customizable music player"
 authors = ["Snakes1354"]
 edition = "2024"
@@ -46,6 +46,8 @@ windows-sys = { version = "0.59", features = [
 # Same versions Tauri itself uses: to ask the web view to use less memory while Petal is hidden.
 webview2-com = "0.39"
 windows-core = "0.62"
+# Spotify Free mode: Windows' media controls, to read and control the Spotify app.
+windows = { version = "0.62", features = ["Foundation", "Media", "Media_Control", "Storage", "Storage_Streams"] }
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "system-proxy"] }

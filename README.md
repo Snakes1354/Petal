@@ -5,6 +5,7 @@ A light, customizable music player for Windows. It plays your Spotify Premium mu
 ## What works now
 
 - **Spotify:** your Home (recently played, top artists, playlists), Spotify Playlists, Liked Songs (♥), search, albums and artists. Make new playlists and add or remove songs. Music plays through the Spotify App on your PC, which Petal keeps hidden, so it counts toward your Spotify Wrapped. Use "Play on another device" to move it to your phone or a speaker. Needs Spotify Premium.
+- **No Premium? Free mode** (Settings → Spotify → My Spotify account): pick songs in the Spotify app; Petal shows what's playing and can play, pause and skip it, with no sign-in. Playlists, Liked Songs and search in Petal need Premium, because Spotify only allows other apps to do that for Premium accounts
 - **My Files:** plays MP3, FLAC, M4A, WAV, OGG and Opus from your Music Folder, with real Cover Art (from inside the file, or a `cover.jpg` / `folder.jpg` next to it)
 - Browse by Songs, Artists and Albums, with search
 - **Sort and filter** any song list: by title, artist, album, length, most played or recently added (or click a column name), reversed or not, with "Liked only" and file-type filters. Each playlist remembers its own sort

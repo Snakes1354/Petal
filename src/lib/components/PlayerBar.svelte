@@ -35,7 +35,7 @@
         <span class="title ellipsis">{now.title}</span>
         <button class="artist ellipsis" onclick={() => controls.openArtist()}>{now.artist}</button>
       </div>
-      {#if show.like}<button
+      {#if show.like && now.can.like}<button
         class="icon-btn"
         class:on={now.liked}
         aria-label={now.liked ? `Remove from ${now.source === "spotify" ? "Liked Songs" : "Liked Files"}` : `Add to ${now.source === "spotify" ? "Liked Songs" : "Liked Files"}`}
@@ -49,13 +49,13 @@
 
   <div class="controls">
     <div class="buttons">
-      {#if show.shuffle}<button class="icon-btn" class:on={now?.shuffle} aria-label="Shuffle" aria-pressed={!!now?.shuffle} onclick={() => controls.toggleShuffle()}><Icon name="shuffle" /></button>{/if}
+      {#if show.shuffle}<button class="icon-btn" class:on={now?.shuffle} disabled={now ? !now.can.shuffle : false} aria-label="Shuffle" aria-pressed={!!now?.shuffle} onclick={() => controls.toggleShuffle()}><Icon name="shuffle" /></button>{/if}
       <button class="icon-btn" aria-label="Previous" onclick={() => controls.previous()}><Icon name="previous" size={20} /></button>
       <button class="play" aria-label={now?.playing ? "Pause" : "Play"} onclick={() => controls.toggle()}>
         <Icon name={now?.playing ? "pause" : "play"} size={18} />
       </button>
       <button class="icon-btn" aria-label="Next" onclick={() => controls.next()}><Icon name="next" size={20} /></button>
-      {#if show.repeat}<button class="icon-btn" class:on={now && now.repeat !== "off"} aria-label="Repeat: {now?.repeat ?? 'off'}" onclick={() => controls.cycleRepeat()}>
+      {#if show.repeat}<button class="icon-btn" class:on={now && now.repeat !== "off"} disabled={now ? !now.can.repeat : false} aria-label="Repeat: {now?.repeat ?? 'off'}" onclick={() => controls.cycleRepeat()}>
         <Icon name={now?.repeat === "one" ? "repeatOne" : "repeat"} />
       </button>{/if}
     </div>
@@ -68,6 +68,8 @@
         max={now?.duration || 0}
         step="1"
         value={now?.position ?? 0}
+        disabled={now ? !now.can.seek : false}
+        title={now && !now.can.seek ? "Spotify doesn't let other apps jump within songs here. Use the Spotify app" : undefined}
         onchange={(e) => controls.seek(+e.currentTarget.value)} />
       <span>{formatTime(now?.duration ?? 0)}</span>
     </div>
@@ -82,7 +84,7 @@
     {#if show.speed && controls.source === "local"}<SpeedPicker />{/if}
     {#if show.queue}<button class="icon-btn" class:on={app.view.kind === "queue"} aria-label="Queue" title="Queue" onclick={toggleQueue}><Icon name="queue" /></button>{/if}
     {#if show.nowPlaying}<button class="icon-btn" aria-label="Open Now Playing" title="Now Playing" onclick={() => (app.nowPlayingOpen = !app.nowPlayingOpen)}><Icon name="disc" /></button>{/if}
-    {#if show.volume}
+    {#if show.volume && (now?.can.volume ?? true)}
     <button class="icon-btn" aria-label={now?.volume === 0 ? "Unmute" : "Mute"} onclick={() => controls.setVolume(now?.volume === 0 ? 0.8 : 0)}>
       <Icon name={now?.volume === 0 ? "mute" : "volume"} />
     </button>

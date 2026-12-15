@@ -105,6 +105,8 @@
             <HomeView />
           {:else if app.view.kind === "spotify"}
             <SpotifyView tab={app.view.tab ?? "playlists"} />
+          {:else if (app.view.kind === "spPlaylist" || app.view.kind === "spAlbum" || app.view.kind === "spArtist") && spotify.free}
+            <SpotifyView tab="playlists" />
           {:else if app.view.kind === "spPlaylist" || app.view.kind === "spAlbum" || app.view.kind === "spArtist"}
             {#key app.view}
               <SpotifyPage view={app.view} />

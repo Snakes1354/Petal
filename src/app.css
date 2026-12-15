@@ -78,6 +78,13 @@ button {
   color: inherit;
   cursor: pointer;
 }
+/* Player controls Spotify doesn't allow (Spotify Free mode) are dimmed. */
+.icon-btn:disabled,
+.ctl:disabled,
+input[type="range"]:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
 input,
 select {
   font: inherit;

@@ -84,22 +84,24 @@
               <h1>{now.title}</h1>
               <p>{now.artist}{now.album ? ` · ${now.album}` : ""}</p>
             </div>
-            <button class="round big" aria-label={now.liked ? "Remove from liked" : "Add to liked"} onclick={() => controls.toggleLike()}>
-              <Icon name={now.liked ? "heartFilled" : "heart"} size={22} />
-            </button>
+            {#if now.can.like}
+              <button class="round big" aria-label={now.liked ? "Remove from liked" : "Add to liked"} onclick={() => controls.toggleLike()}>
+                <Icon name={now.liked ? "heartFilled" : "heart"} size={22} />
+              </button>
+            {/if}
           </div>
 
           <div class="seek">
-            <input type="range" aria-label="Position in song" min="0" max={now.duration || 0} step="1" value={now.position} onchange={(e) => controls.seek(+e.currentTarget.value)} />
+            <input type="range" aria-label="Position in song" min="0" max={now.duration || 0} step="1" value={now.position} disabled={!now.can.seek} onchange={(e) => controls.seek(+e.currentTarget.value)} />
             <div class="times"><span>{formatTime(now.position)}</span><span>{formatTime(now.duration)}</span></div>
           </div>
 
           <div class="controls">
-            <button class="ctl" class:on={now.shuffle} aria-label="Shuffle" aria-pressed={now.shuffle} onclick={() => controls.toggleShuffle()}><Icon name="shuffle" size={22} /></button>
+            <button class="ctl" class:on={now.shuffle} disabled={!now.can.shuffle} aria-label="Shuffle" aria-pressed={now.shuffle} onclick={() => controls.toggleShuffle()}><Icon name="shuffle" size={22} /></button>
             <button class="ctl" aria-label="Previous" onclick={() => controls.previous()}><Icon name="previous" size={28} /></button>
             <button class="playbig" aria-label={now.playing ? "Pause" : "Play"} onclick={() => controls.toggle()}><Icon name={now.playing ? "pause" : "play"} size={28} /></button>
             <button class="ctl" aria-label="Next" onclick={() => controls.next()}><Icon name="next" size={28} /></button>
-            <button class="ctl" class:on={now.repeat !== "off"} aria-label="Repeat: {now.repeat}" onclick={() => controls.cycleRepeat()}><Icon name={now.repeat === "one" ? "repeatOne" : "repeat"} size={22} /></button>
+            <button class="ctl" class:on={now.repeat !== "off"} disabled={!now.can.repeat} aria-label="Repeat: {now.repeat}" onclick={() => controls.cycleRepeat()}><Icon name={now.repeat === "one" ? "repeatOne" : "repeat"} size={22} /></button>
           </div>
 
           {#if app.settings.showNextUp && layout === "side" && !lyricsOn}

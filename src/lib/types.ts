@@ -62,6 +62,8 @@ export interface Settings {
   shortcuts: Record<ShortcutAction, string>;
   /** The Client ID from the user's own Spotify developer app. Not a secret. */
   spotifyClientId: string;
+  /** Premium: Petal picks and plays Spotify songs. Free: Petal follows and controls the Spotify app (no Premium needed). */
+  spotifyPlan: "premium" | "free";
   /** Keep the official Spotify app's window hidden while Petal uses it. */
   hideSpotifyApp: boolean;
 
@@ -307,6 +309,7 @@ export const DEFAULT_SETTINGS: Settings = {
     volumeDown: "Control+Alt+ArrowDown",
   },
   spotifyClientId: "",
+  spotifyPlan: "premium",
   hideSpotifyApp: true,
 
   customColours: { background: "#14161f", panel: "#1c1f2b", text: "#f2f3f7" },

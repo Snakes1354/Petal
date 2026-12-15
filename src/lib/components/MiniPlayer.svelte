@@ -44,15 +44,15 @@
     max={now?.duration || 0}
     step="1"
     value={now?.position ?? 0}
-    disabled={!now?.duration}
+    disabled={!now?.duration || !now.can.seek}
     style="--p:{progress}%"
     onchange={(e) => controls.seek(+e.currentTarget.value)} />
 {/snippet}
 
 {#snippet like()}
-  <button class="icon-btn" class:on={now?.liked} disabled={!now} aria-label={now?.liked ? "Remove from Liked" : "Add to Liked"} onclick={() => controls.toggleLike()}>
+  {#if now?.can.like ?? true}<button class="icon-btn" class:on={now?.liked} disabled={!now} aria-label={now?.liked ? "Remove from Liked" : "Add to Liked"} onclick={() => controls.toggleLike()}>
     <Icon name={now?.liked ? "heartFilled" : "heart"} size={16} />
-  </button>
+  </button>{/if}
 {/snippet}
 
 {#snippet transport()}
@@ -88,10 +88,12 @@
       {@render like()}
       {@render transport()}
       <span class="spacer" data-tauri-drag-region></span>
+      {#if now?.can.volume ?? true}
       <button class="icon-btn" aria-label={now?.volume === 0 ? "Unmute" : "Mute"} onclick={() => controls.setVolume(now?.volume === 0 ? 0.8 : 0)}>
         <Icon name={now?.volume === 0 ? "mute" : "volume"} size={16} />
       </button>
       <input class="vol" type="range" aria-label="Volume" min="0" max="1" step="0.01" value={now?.volume ?? player.volume} onchange={(e) => setVolume(e, false)} oninput={(e) => setVolume(e, true)} />
+      {/if}
     </div>
     <div class="next muted ellipsis" data-tauri-drag-region>
       {#if next}Next: <b>{next.title}</b> · {next.artist}{:else}Nothing next in the queue{/if}

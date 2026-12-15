@@ -14,6 +14,10 @@ _Avoid_: My song, offline song, download
 
 A Local File and a Spotify Song are never treated as the same song, even when they are the same recording.
 
+**Free Mode**:
+How Petal works with a Spotify account without Premium (chosen in Settings → Spotify). Songs are picked in the Spotify App; Petal follows what it plays and can play, pause and skip, but can't show the user's Spotify Playlists, Liked Songs or search, like songs or set the volume. The other way is Premium mode, where Petal picks and plays songs itself through the Spotify App.
+_Avoid_: Basic mode, lite mode, offline mode
+
 **Spotify App**:
 The official Spotify desktop app on the user's PC. It plays every Spotify Song that Petal starts on the PC; Petal keeps it hidden.
 _Avoid_: Spotify player, Spotify client

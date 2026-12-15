@@ -27,7 +27,11 @@ export interface NowPlaying {
   volume: number;
   /** Where Spotify is playing, e.g. this PC or a phone. */
   deviceName: string | null;
+  /** What can be changed. In Spotify Free mode, Spotify doesn't let Petal like songs or set the volume. */
+  can: { like: boolean; volume: boolean; seek: boolean; shuffle: boolean; repeat: boolean };
 }
+
+const ALL = { like: true, volume: true, seek: true, shuffle: true, repeat: true };
 
 class Controls {
   /** Which kind of music the controls act on: whichever started last. */
@@ -65,6 +69,9 @@ class Controls {
         repeat: pb.repeat_state === "context" ? "all" : pb.repeat_state === "track" ? "one" : "off",
         volume: (pb.device?.volume_percent ?? 100) / 100,
         deviceName: pb.device?.name ?? null,
+        can: spotify.free
+          ? { like: false, volume: false, seek: spotify.freeSeekable, shuffle: spotify.freeCanShuffle, repeat: spotify.freeCanRepeat }
+          : ALL,
       };
     }
     const f = player.current;
@@ -85,6 +92,7 @@ class Controls {
       repeat: player.repeat,
       volume: player.volume,
       deviceName: null,
+      can: ALL,
     };
   });
 
@@ -132,7 +140,7 @@ class Controls {
   openArtist() {
     if (this.source === "spotify") {
       const a = spotify.playback?.item?.artists[0];
-      if (a) app.go({ kind: "spArtist", id: a.id });
+      if (a?.id) app.go({ kind: "spArtist", id: a.id });
       return;
     }
     const f = player.current;

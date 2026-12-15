@@ -110,7 +110,7 @@
     </div>
   {/if}
 
-  {#if !spotify.checking && !spotify.connected}
+  {#if !spotify.checking && !spotify.connected && !spotify.free}
     <div class="welcome glass-pane">
       <h2>Welcome to Petal</h2>
       <p class="muted">

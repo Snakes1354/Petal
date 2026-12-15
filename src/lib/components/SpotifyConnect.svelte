@@ -28,6 +28,10 @@
       Petal shows your Spotify music and plays it through the Spotify app on this PC, with no ads. It needs Spotify
       Premium, and the Spotify app installed and signed in. Everything you play counts toward your Wrapped.
     </p>
+    <p class="muted">
+      No Premium? <button class="link" onclick={() => spotify.setPlan("free")}>Use Free mode</button>: pick songs in the
+      Spotify app, and Petal shows what's playing and lets you pause and skip. No sign-in needed.
+    </p>
 
     <ol>
       <li>

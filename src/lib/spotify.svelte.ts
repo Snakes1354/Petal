@@ -69,6 +69,20 @@ export interface SpPlayback {
   item: SpTrack | null;
   timestamp?: number;
 }
+/** What the Spotify app is playing, read through Windows (Free mode; see spotify_free.rs). */
+interface FreeNow {
+  title: string;
+  artist: string;
+  album: string;
+  playing: boolean;
+  positionSecs: number;
+  durationSecs: number;
+  canSeek: boolean;
+  canNext: boolean;
+  canPrevious: boolean;
+  shuffle: boolean | null;
+  repeat: "off" | "one" | "all" | null;
+}
 interface Page<T> {
   items: T[];
   next: string | null;
@@ -148,6 +162,9 @@ class Spotify {
   devices = $state.raw<SpDevice[]>([]);
   queue = $state.raw<SpTrack[]>([]);
   private computerName = "";
+  /** Free mode: the song whose cover was last asked for, and its cover. */
+  private freeCoverFor = "";
+  private freeCover: string | null = null;
   private pollTimer: ReturnType<typeof setTimeout> | undefined;
   private tickTimer: ReturnType<typeof setInterval> | undefined;
   /** Ignore reads for a moment after a button press, so the screen doesn't flick back. */
@@ -159,10 +176,22 @@ class Spotify {
     return !!this.profile && p.owner.id === this.profile.id;
   }
 
+  /** Free mode (Settings → Spotify): no Premium, so the Spotify app is followed and controlled through Windows. */
+  get free() {
+    return app.settings.spotifyPlan === "free";
+  }
+
   // ---- Sign-in ----
 
   async init() {
     this.computerName = ((await invoke<string | null>("computer_name").catch(() => "")) ?? "").toLowerCase();
+    if (this.free) {
+      this.checking = false;
+      // Songs are picked in the Spotify app, so it mustn't stay hidden from Premium mode.
+      invoke("set_spotify_app_hidden", { hidden: false }).catch(() => {});
+      this.startPolling();
+      return;
+    }
     try {
       const token = await invoke<string | null>("spotify_token");
       if (token) await this.afterSignIn();
@@ -171,6 +200,29 @@ class Spotify {
     } finally {
       this.checking = false;
     }
+  }
+
+  /**
+   * Premium (Petal picks and plays songs through Spotify's web service) or
+   * Free (Petal follows and controls the Spotify app). A Premium sign-in is
+   * kept while in Free mode, for switching back.
+   */
+  async setPlan(plan: "premium" | "free") {
+    if (plan === app.settings.spotifyPlan) return;
+    clearTimeout(this.pollTimer);
+    clearInterval(this.tickTimer);
+    app.settings.spotifyPlan = plan;
+    app.saveSettings();
+    this.error = null;
+    this.playback = null;
+    this.queue = [];
+    this.devices = [];
+    this.freeCoverFor = "";
+    this.freeCover = null;
+    this.connected = false;
+    this.profile = null;
+    this.checking = true;
+    await this.init();
   }
 
   async signIn() {
@@ -219,6 +271,7 @@ class Spotify {
     opts: { method?: string; query?: Record<string, string | number | boolean>; body?: unknown } = {},
     retried = false,
   ): Promise<T> {
+    if (this.free) throw new SpotifyError("This needs Spotify Premium. Petal is in Free mode (Settings → Spotify).", 0);
     const token = await invoke<string | null>("spotify_token", { forceRefresh: retried });
     if (!token) {
       this.connected = false;
@@ -333,6 +386,7 @@ class Spotify {
   }
 
   async toggleLike(track: SpTrack) {
+    if (this.free) return;
     const was = !!this.likedState[track.uri];
     this.likedState[track.uri] = !was;
     try {
@@ -442,7 +496,7 @@ class Spotify {
   /** The Spotify app's window can take a moment to appear after it starts. */
   private hideAppSoon() {
     if (!app.settings.hideSpotifyApp) return;
-    for (const ms of [500, 2000, 5000]) setTimeout(() => invoke("set_spotify_app_hidden", { hidden: true }), ms);
+    for (const ms of [500, 2000, 5000]) setTimeout(() => !this.free && invoke("set_spotify_app_hidden", { hidden: true }), ms);
   }
 
   async loadDevices(): Promise<SpDevice[]> {
@@ -511,13 +565,29 @@ class Spotify {
     return !!this.playback?.is_playing;
   }
 
+  /** Free mode: asks the Spotify app (through Windows) to do something, then reads it again. */
+  private async freeControl(action: string, value?: number, optimistic?: () => void) {
+    this.error = null;
+    optimistic?.();
+    this.holdUntil = Date.now() + 1200;
+    const ok = await invoke<boolean>("spotify_free_control", { action, value: value ?? null }).catch(() => false);
+    if (!ok) this.error = "The Spotify app didn't respond. Make sure it's open and playing something.";
+    this.pollSoon(1300);
+  }
+
   pause() {
+    if (this.free) return this.freeControl("pause", undefined, () => this.playback && (this.playback.is_playing = false));
     return this.control(
       () => this.api("/me/player/pause", { method: "PUT" }),
       () => this.playback && (this.playback.is_playing = false),
     );
   }
   resume() {
+    if (this.free)
+      return this.freeControl("play", undefined, () => {
+        if (this.playback) this.playback.is_playing = true;
+        this.onStartedPlaying();
+      });
     return this.control(
       () => this.api("/me/player/play", { method: "PUT" }),
       () => {
@@ -530,13 +600,21 @@ class Spotify {
     return this.isPlaying ? this.pause() : this.resume();
   }
   next() {
+    if (this.free) return this.freeControl("next");
     return this.control(() => this.api("/me/player/next", { method: "POST" }));
   }
   previous() {
+    if (this.free) return this.freeControl("previous");
     return this.control(() => this.api("/me/player/previous", { method: "POST" }));
   }
   seek(secs: number) {
     const ms = Math.max(0, Math.round(secs * 1000));
+    const moveNow = () => {
+      if (this.playback) this.playback.progress_ms = ms;
+      this.readAt = Date.now();
+      this.position = secs;
+    };
+    if (this.free) return this.freeSeekable ? this.freeControl("seek", secs, moveNow) : undefined;
     return this.control(
       () => this.api("/me/player/seek", { method: "PUT", query: { position_ms: ms } }),
       () => {
@@ -547,6 +625,8 @@ class Spotify {
     );
   }
   setVolume(v: number) {
+    // Free mode: Windows doesn't let other apps set Spotify's volume; use the Spotify app or Windows.
+    if (this.free) return;
     const pct = Math.round(Math.min(1, Math.max(0, v)) * 100);
     return this.control(
       () => this.api("/me/player/volume", { method: "PUT", query: { volume_percent: pct } }),
@@ -555,6 +635,7 @@ class Spotify {
   }
   toggleShuffle() {
     const on = !this.playback?.shuffle_state;
+    if (this.free) return this.freeControl("shuffle", on ? 1 : 0, () => this.playback && (this.playback.shuffle_state = on));
     return this.control(
       () => this.api("/me/player/shuffle", { method: "PUT", query: { state: on } }),
       () => this.playback && (this.playback.shuffle_state = on),
@@ -564,6 +645,7 @@ class Spotify {
     const order = ["off", "context", "track"] as const;
     const cur = this.playback?.repeat_state ?? "off";
     const next = order[(order.indexOf(cur) + 1) % 3];
+    if (this.free) return this.freeControl("repeat", order.indexOf(next) === 2 ? 1 : order.indexOf(next) === 1 ? 2 : 0, () => this.playback && (this.playback.repeat_state = next));
     return this.control(
       () => this.api("/me/player/repeat", { method: "PUT", query: { state: next } }),
       () => this.playback && (this.playback.repeat_state = next),
@@ -580,6 +662,10 @@ class Spotify {
   }
 
   async loadQueue() {
+    if (this.free) {
+      this.queue = [];
+      return;
+    }
     try {
       const res = await this.api<{ queue: SpTrack[] }>("/me/player/queue");
       this.queue = (res?.queue ?? []).filter((t) => t && (t.type ?? "track") === "track").slice(0, 10);
@@ -614,7 +700,75 @@ class Spotify {
     return this.playback?.is_playing ? 3_000 : 6_000;
   }
 
+  /** Free mode: what Windows says Spotify allows. */
+  freeSeekable = $state(false);
+  freeCanShuffle = $state(false);
+  freeCanRepeat = $state(false);
+
+  private async pollFree() {
+    if (!this.free) return;
+    const held = this.holdUntil - Date.now();
+    if (held > 0) {
+      this.pollSoon(held + 100);
+      return;
+    }
+    const n = await invoke<FreeNow | null>("spotify_free_now").catch(() => null);
+    if (!this.free) return;
+    if (Date.now() >= this.holdUntil) {
+      const wasPlaying = this.isPlaying;
+      if (!n) {
+        this.playback = null;
+      } else {
+        const uri = `free:${n.title}\u001f${n.artist}\u001f${n.album}`;
+        if (uri !== this.freeCoverFor) {
+          this.freeCoverFor = uri;
+          this.freeCover = null;
+          // Spotify can take a moment to hand over the new cover.
+          for (const ms of [0, 1500]) {
+            setTimeout(async () => {
+              const url = await invoke<string | null>("spotify_free_cover").catch(() => null);
+              if (url && this.freeCoverFor === uri && this.playback?.item) {
+                this.freeCover = url;
+                this.playback.item.album.images = [{ url, width: 600 }];
+              }
+            }, ms);
+          }
+        }
+        this.freeSeekable = n.canSeek;
+        this.freeCanShuffle = n.shuffle !== null;
+        this.freeCanRepeat = n.repeat !== null;
+        this.playback = {
+          device: null,
+          is_playing: n.playing,
+          progress_ms: Math.round(n.positionSecs * 1000),
+          shuffle_state: !!n.shuffle,
+          repeat_state: n.repeat === "one" ? "track" : n.repeat === "all" ? "context" : "off",
+          item: {
+            id: "",
+            uri,
+            name: n.title,
+            duration_ms: Math.round(n.durationSecs * 1000),
+            artists: n.artist ? [{ id: "", name: n.artist, uri: "" }] : [],
+            album: { id: "", name: n.album, uri: "", images: this.freeCover ? [{ url: this.freeCover, width: 600 }] : [], artists: [] },
+            type: "track",
+          },
+        };
+        this.readAt = Date.now();
+        this.position = n.positionSecs;
+        if (n.playing && !wasPlaying) this.onStartedPlaying();
+      }
+    }
+    let delay = app.resting || document.hidden ? 15_000 : this.isPlaying ? 2_000 : 4_000;
+    const pb = this.playback;
+    if (pb?.is_playing && pb.item?.duration_ms && !app.resting) {
+      const left = pb.item.duration_ms - (pb.progress_ms ?? 0) - (Date.now() - this.readAt);
+      if (left > 0) delay = Math.min(delay, left + 400);
+    }
+    this.pollSoon(delay);
+  }
+
   private async poll() {
+    if (this.free) return this.pollFree();
     if (!this.connected) return;
     // Just after a button press: read again as soon as the pause is over,
     // instead of waiting for the next regular read.
@@ -653,7 +807,7 @@ class Spotify {
 
   /** Call when the window becomes visible again, to catch up at once. */
   refreshNow() {
-    if (this.connected) this.pollSoon(0);
+    if (this.connected || this.free) this.pollSoon(0);
   }
 }
 
